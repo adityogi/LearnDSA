@@ -1,0 +1,1 @@
+../../examples/067 Dynamic Memory New And Delete.cpp

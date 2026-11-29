@@ -1,0 +1,1 @@
+../../examples/070 Class With Array Inventory Shop.cpp

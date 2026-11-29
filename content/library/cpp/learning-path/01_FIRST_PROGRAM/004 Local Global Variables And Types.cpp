@@ -1,0 +1,1 @@
+../../examples/004 Local Global Variables And Types.cpp

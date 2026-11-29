@@ -1,0 +1,39 @@
+# DSA Lab
+
+A beginner-first, multi-page C++ and DSA learning site. The 12-week course has 36 short lessons (three 25-minute sessions per week), 15 graded C++ tasks, step-by-step traces, hints, a 12-question C++/OOP exam mock, timed coding sets, an improved local C++ playground, 28 DSA practice tasks, and account-based progress. The home page starts with one C++ lesson and tracks C++ lessons, quizzes, and coding tasks separately. See [LEARNING_PLAN.md](LEARNING_PLAN.md) for the staged learning path.
+
+## Run locally
+
+Requires Node.js 22+ and the macOS C++ compiler (`clang++`). From this folder:
+
+```sh
+npm run dev
+```
+
+Open <http://127.0.0.1:8766/>. No package installation is needed. `npm run check` verifies JavaScript syntax.
+
+The server binds to `127.0.0.1` intentionally. Accounts and progress live in `data.sqlite` in this folder; passwords are salted and hashed, and sessions use HTTP-only cookies. Code drafts and the color theme stay in the browser. The C++ runner compiles and executes submitted code on this computer with time and output limits. It is a **local development runner**, not a safe public code execution service. Do not expose this server to the internet. A public launch needs a separately isolated runner, production identity, HTTPS, and deployment storage. The account UI states this limitation.
+
+## Pages
+
+- `/index.html` — learner dashboard
+- `/course.html` — C++ foundations first, with the later DSA curriculum on request
+- `/lesson.html?id=1` — lesson, trace, task, and explained MCQ check
+- `/practice.html` — 12 graded C++ problems with progressive hints
+- `/mock.html` — first-year C++/OOP exam mock and later timed coding sets
+- `/progress.html` — separate C++ lesson, quiz, coding, exam, and DSA progress with weak-topic review
+- `/playground.html` — free-form local C++ practice
+- `/resources.html` — guided local Study Library with all 143 ordered C++ examples, OOP notes, projects, and outside references
+- `/account.html` — local account registration and sign-in
+
+## Source map
+
+The single local source entry point is [content/library/README.md](content/library/README.md). It contains the ordered C++ path, original examples, personal notes and exam material, projects, Coding Club checkout, CP roadmap, and archived earlier site. The website exposes a curated, read-only text view of the examples and notes. Books, exam PDFs, spreadsheets, binaries, and archived source Git metadata stay local and are excluded from the repository.
+
+The original beginner lessons are checked against [LearnCpp](https://www.learncpp.com/) and the local `content/library/cpp/examples/` files. [LeetCode Programming Skills](https://leetcode.com/studyplan/programming-skills/) and [NeetCode 250](https://neetcode.io/practice/practice/neetcode250) are later practice paths. The [C++ and OOP crash course](https://adityogi.github.io/learn-cpp-oops/) informs exam revision. The local Coding Club materials are supporting references. Coding Club participation is not part of the course. Lessons and exercises here are original summaries and examples.
+
+## Practice method
+
+Each DSA lesson now explains the clue, a simple method, the invariant or recurrence that improves it, complexity, and edge cases. Practice pages ask for a small hand-trace and a brute-force idea before coding. Save a reflection and mark a problem for your account's revisit queue. The C++ track includes runnable examples for every foundation lesson, a four-example OOP deep dive, and additional OOP tasks. The playground provides templates, line numbers, indentation keys, local draft saving, file open/download, and a keyboard run shortcut.
+
+Local reference files such as course PDFs and the Coding Club checkout are kept in this workspace. The Git repository includes the website and its runnable source examples; the local-only reference archive is excluded.

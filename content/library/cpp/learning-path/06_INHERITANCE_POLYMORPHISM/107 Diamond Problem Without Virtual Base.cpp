@@ -1,0 +1,1 @@
+../../examples/107 Diamond Problem Without Virtual Base.cpp

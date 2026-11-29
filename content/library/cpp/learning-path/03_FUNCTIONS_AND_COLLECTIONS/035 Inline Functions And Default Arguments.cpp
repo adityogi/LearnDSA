@@ -1,0 +1,1 @@
+../../examples/035 Inline Functions And Default Arguments.cpp

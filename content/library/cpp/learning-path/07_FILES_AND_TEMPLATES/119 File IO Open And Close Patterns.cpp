@@ -1,0 +1,1 @@
+../../examples/119 File IO Open And Close Patterns.cpp

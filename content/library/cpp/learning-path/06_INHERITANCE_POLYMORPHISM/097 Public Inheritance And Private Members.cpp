@@ -1,0 +1,1 @@
+../../examples/097 Public Inheritance And Private Members.cpp

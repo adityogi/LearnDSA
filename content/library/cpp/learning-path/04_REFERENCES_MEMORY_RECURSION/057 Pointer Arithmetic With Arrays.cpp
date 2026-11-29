@@ -1,0 +1,1 @@
+../../examples/057 Pointer Arithmetic With Arrays.cpp

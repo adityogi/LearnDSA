@@ -1,0 +1,1 @@
+../../examples/101 Private Inheritance Blocking Derived.cpp

@@ -1,0 +1,1 @@
+../../examples/076 Static Member Function Resource Lock.cpp

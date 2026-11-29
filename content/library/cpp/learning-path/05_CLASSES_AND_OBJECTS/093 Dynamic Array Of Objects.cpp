@@ -1,0 +1,1 @@
+../../examples/093 Dynamic Array Of Objects.cpp

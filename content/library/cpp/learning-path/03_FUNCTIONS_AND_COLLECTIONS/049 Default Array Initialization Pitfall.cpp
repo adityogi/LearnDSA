@@ -1,0 +1,1 @@
+../../examples/049 Default Array Initialization Pitfall.cpp

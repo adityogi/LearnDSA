@@ -1,0 +1,1 @@
+../../examples/059 Struct Pointers And Arrow Operator.cpp

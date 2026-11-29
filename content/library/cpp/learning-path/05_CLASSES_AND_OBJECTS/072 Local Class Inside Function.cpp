@@ -1,0 +1,1 @@
+../../examples/072 Local Class Inside Function.cpp

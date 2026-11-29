@@ -1,0 +1,1 @@
+../../examples/096 Single Inheritance Public Basics.cpp

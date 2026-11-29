@@ -1,0 +1,1 @@
+../../examples/100 Protected Inheritance Mode.cpp

@@ -1,0 +1,1 @@
+../../examples/064 Static Local And External Variables.cpp

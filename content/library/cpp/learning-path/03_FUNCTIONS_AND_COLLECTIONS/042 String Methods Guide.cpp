@@ -1,0 +1,1 @@
+../../examples/042 String Methods Guide.cpp
