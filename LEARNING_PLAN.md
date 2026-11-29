@@ -30,13 +30,13 @@ After lesson 14, try [Binary Search](https://leetcode.com/problems/binary-search
 ## Site behavior
 
 - Home: C++ progress percentage, one next lesson, and one small task. Keep other sections behind Learn, Practice, and More.
-- Learn C++: show the 12 foundations with lesson, quiz, and task progress.
+- Learn C++: show the 12 foundations with lesson, quiz, and task progress; offer one optional topic-matched YouTube explanation per session.
 - DSA: a separate tab for the introduction, platform orientation, Easy problem ladder, maths, and full 24-lesson roadmap.
 - Lessons: one concept, a code trace, one task, and a short MCQ check with explanations.
 - Practice: start with the task related to the current lesson; let learners reveal hints one at a time.
 - Mocks: begin with a general first-year C++/OOP quiz. Adapt its topics when an actual exam syllabus or past paper is supplied.
 - Progress: separate lesson completion, MCQ checks, coding tasks, and mock scores; suggest one weak topic to revisit.
-- Python: a separate optional path with 10 short lessons, editable examples, output prediction, and account-saved lesson completion. It does not interrupt the first C++ lesson.
+- Python: a separate optional 32-lesson path. Start with nine basics, spend seven lessons on classes and OOP, then study nine data/ML prerequisites and seven web lessons introducing HTTP, Flask, FastAPI, and Django. Each lesson has a prediction, a change to try, a quick check, a video, and account-saved completion. Standalone examples run in the local editor; package and framework examples give terminal setup and source links. It does not interrupt the first C++ lesson.
 
 The public site remains a later deployment. This local preview has per-account progress and a local C++ runner. Public code execution will require the dedicated isolated runner described in `PUBLIC_LAUNCH.md`.
 

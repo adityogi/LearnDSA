@@ -1,4 +1,5 @@
 // Original beginner examples. Keep each lesson small enough for one short session.
+import { pythonExtendedLessons } from './python-extended.js';
 export const pythonLessons = [
   {
     id: 1, title: 'Make Python say hello', topic: 'Printing',
@@ -89,7 +90,15 @@ export const pythonLessons = [
     why: 'The new Counter starts at zero. Each call to add changes that object’s value by one.',
     tryThis: 'Create a second Counter. Does it start at zero or two? Run it to check.',
     check: 'After three calls to counter.add(), what is counter.value?', answer: '3', hint: 'It starts at zero and increases by one each call.'
-  }
+  },
+  ...pythonExtendedLessons
 ];
 
 export const pythonLessonById = id => pythonLessons.find(lesson => lesson.id === Number(id));
+
+export const pythonStages = [
+  {id:'basics', title:'Python basics', short:'Start here', first:1, last:9, description:'Printing, values, choices, loops, collections, and functions.'},
+  {id:'oop', title:'Object-oriented Python', short:'Deep OOP', first:10, last:16, description:'Classes, state, encapsulation, composition, inheritance, polymorphism, and method design.'},
+  {id:'data', title:'Data science for ML', short:'Data & ML', first:17, last:25, description:'Tables, arrays, cleaning, statistics, plots, ML maths, splitting, and a first model.'},
+  {id:'web', title:'Python web frameworks', short:'Build web apps', first:26, last:32, description:'HTTP first, then Flask, FastAPI, and Django with guided project examples.'}
+];

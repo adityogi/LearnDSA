@@ -17,9 +17,9 @@ The server binds to `127.0.0.1` intentionally. Accounts and progress live in `da
 ## Pages
 
 - `/index.html` — learner dashboard
-- `/course.html` — 12 C++ foundation lessons, with a clear first LeetCode milestone after lesson 10
+- `/course.html` — 12 C++ foundation lessons, topic-matched YouTube explanations, and a clear first LeetCode milestone after lesson 10
 - `/dsa.html` — DSA from zero, a gentle LeetCode Easy path, NeetCode introduction, and all 24 DSA lessons
-- `/python.html` — optional 10-lesson Python path with editable examples, output checks, and saved progress
+- `/python.html` — optional 32-lesson Python path in four stages: basics, deeper OOP, data science for ML, and beginner web frameworks; with videos, checks, and saved progress
 - `/lesson.html?id=1` — lesson, trace, task, and explained MCQ check
 - `/practice.html` — 12 graded C++ problems with progressive hints
 - `/mock.html` — first-year C++/OOP exam mock and later timed coding sets
@@ -34,7 +34,7 @@ The single local source entry point is [content/library/README.md](content/libra
 
 The original beginner lessons are checked against [LearnCpp](https://www.learncpp.com/) and the local `content/library/cpp/examples/` files. [LeetCode Programming Skills](https://leetcode.com/studyplan/programming-skills/) and [NeetCode 250](https://neetcode.io/practice/practice/neetcode250) are later practice paths. The [C++ and OOP crash course](https://adityogi.github.io/learn-cpp-oops/) informs exam revision. The local Coding Club materials are supporting references. Coding Club participation is not part of the course. Lessons and exercises here are original summaries and examples.
 
-The optional Python page uses original beginner examples and points to the [official Python tutorial](https://docs.python.org/3/tutorial/) for more detail.
+The optional Python page uses original beginner examples and points to the [official Python tutorial](https://docs.python.org/3/tutorial/) for more detail. Its data science sequence draws on [Shala 2020](https://shala2020.github.io/) while teaching Python OOP and basic maths first. NumPy, pandas, Matplotlib, and scikit-learn examples include local setup and official documentation links. Flask, FastAPI, and Django lessons start with HTTP and one small route. Package and framework examples run in a separate virtual environment or project; the site's local Python runner executes the standalone examples only. Curated videos link to the relevant C++ and Python lessons and open on YouTube.
 
 ## Practice method
 

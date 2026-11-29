@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "node server/index.mjs",
     "push": "node bin/push.mjs",
-    "check": "node --check server/index.mjs && node --check server/problems.mjs && node --check server/library.mjs && node --check bin/push.mjs && node --check public/app.js && node --check public/content.js && node --check public/guides.js && node --check public/dsa-path.js && node --check public/python-course.js && node --check public/editor.js && node --check public/quiz.js",
+    "check": "node --check server/index.mjs && node --check server/problems.mjs && node --check server/library.mjs && node --check bin/push.mjs && node --check public/app.js && node --check public/content.js && node --check public/guides.js && node --check public/dsa-path.js && node --check public/python-course.js && node --check public/python-extended.js && node --check public/videos.js && node --check public/editor.js && node --check public/quiz.js",
     "test": "node test/smoke.mjs"
   }
 }

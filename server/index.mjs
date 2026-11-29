@@ -97,7 +97,7 @@ function sanitizeProgress(p) {
   if (!p || typeof p !== 'object' || Array.isArray(p)) return null;
   return {
     complete: Array.isArray(p.complete) ? [...new Set(p.complete.filter(n=>Number.isInteger(n)&&n>=1&&n<=36))].slice(0,36) : [],
-    pythonComplete: Array.isArray(p.pythonComplete) ? [...new Set(p.pythonComplete.filter(n=>Number.isInteger(n)&&n>=1&&n<=10))].slice(0,10) : [],
+    pythonComplete: Array.isArray(p.pythonComplete) ? [...new Set(p.pythonComplete.filter(n=>Number.isInteger(n)&&n>=1&&n<=32))].slice(0,32) : [],
     solved: Array.isArray(p.solved) ? [...new Set(p.solved.filter(id=>problemById.has(id)))].slice(0,problems.length) : [],
     quizMisses: Object.fromEntries(Object.entries(p.quizMisses||{}).filter(([k,v])=>/^[a-z0-9 &-]{1,50}$/i.test(k)&&Number.isInteger(v)&&v>=0&&v<1000)),
     quizScores: Object.fromEntries(Object.entries(p.quizScores||{}).filter(([k,v])=>{
