@@ -7,6 +7,7 @@ import { cppQuizzes, dsaQuizzes, lessonQuizzes, cppExamQuestions, gradeQuiz } fr
 import { lessons, traces } from '../public/content.js';
 import { cppExamples, dsaGuides } from '../public/guides.js';
 import { playgroundTemplates } from '../public/editor.js';
+import { firstEasyProblems, leetCodeReadyAfter, dsaReadyAfter } from '../public/dsa-path.js';
 
 assert.equal(lessons.length, 36);
 assert.ok(Object.keys(traces).length >= 25);
@@ -18,6 +19,12 @@ assert.deepEqual(Object.keys(cppExamples).map(Number), Array.from({length:12},(_
 assert.equal(cppExamples[10].length, 4);
 assert.equal(Object.keys(dsaGuides).length, 24);
 assert.equal(Object.keys(playgroundTemplates).length, 4);
+assert.equal(leetCodeReadyAfter, 10);
+assert.equal(dsaReadyAfter, 12);
+assert.equal(firstEasyProblems.length, 6);
+assert.deepEqual(firstEasyProblems.map(x => x.number), [2235, 1480, 412, 704, 217, 344]);
+assert.ok(firstEasyProblems.every(x => x.leetcode.startsWith('https://leetcode.com/problems/')));
+assert.ok(firstEasyProblems.every(x => x.after >= leetCodeReadyAfter));
 
 // Verify grading across MCQ, Fill-in-the-Blank, and True/False
 const q1Sample = gradeQuiz(cppQuizzes[1], [1, 0, 1, 1, '<<', '\\n', '0', 'true', 'true']);
@@ -56,6 +63,9 @@ async function api(path, data, method = 'POST', extraHeaders = {}) {
 
 try {
   await waitReady();
+  const dsaPage = await fetch(base + '/dsa.html');
+  assert.equal(dsaPage.status, 200);
+  assert.match(await dsaPage.text(), /data-page="dsa"/);
   assert.equal((await api('/api/problems', null, 'GET')).data.problems.length, 43);
   const library = (await api('/api/library', null, 'GET')).data;
   assert.equal(library.stages.length, 9);

@@ -17,7 +17,8 @@ The server binds to `127.0.0.1` intentionally. Accounts and progress live in `da
 ## Pages
 
 - `/index.html` — learner dashboard
-- `/course.html` — C++ foundations first, with the later DSA curriculum on request
+- `/course.html` — 12 C++ foundation lessons, with a clear first LeetCode milestone after lesson 10
+- `/dsa.html` — DSA from zero, a gentle LeetCode Easy path, NeetCode introduction, and all 24 DSA lessons
 - `/lesson.html?id=1` — lesson, trace, task, and explained MCQ check
 - `/practice.html` — 12 graded C++ problems with progressive hints
 - `/mock.html` — first-year C++/OOP exam mock and later timed coding sets

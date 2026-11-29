@@ -16,9 +16,9 @@ Each normal session is about 25 minutes: 7 minutes understand, 6 minutes trace a
 
 ## First outside problems
 
-After C++ vectors and hash maps, start with a small set of easy problems, not a 250-problem checklist. Use [NeetCode 250](https://neetcode.io/practice/practice/neetcode250) as the organized topic map; it describes itself as the most beginner-friendly NeetCode list. Use [LeetCode Programming Skills](https://leetcode.com/studyplan/programming-skills/) for implementation fluency, then [LeetCode 75](https://leetcode.com/studyplan/leetcode-75/) for interview preparation. NeetCode advises knowing loops, conditions, and functions before beginning its lists: [How to Use NeetCode Effectively](https://neetcode.io/courses/lessons/how-to-use-neetcode-effectively).
+After **C++ lesson 10**, try [LeetCode Easy #2235 Add Two Integers](https://leetcode.com/problems/add-two-integers/). By then you have covered functions, vectors, strings, and classes, so the C++ `class Solution` wrapper is familiar. Follow with [Running Sum of 1d Array](https://leetcode.com/problems/running-sum-of-1d-array/) and [Fizz Buzz](https://leetcode.com/problems/fizz-buzz/). Finish all **12 C++ foundation lessons** before starting the DSA course at lesson 13. The new `/dsa.html` page explains the platform and shows six Easy problems with prerequisite lessons and related local warm-ups.
 
-The DSA view gives three concrete first problems with prerequisite lessons: [Binary Search](https://leetcode.com/problems/binary-search/) after lesson 14, [Two Sum](https://leetcode.com/problems/two-sum/) after lesson 15, and [Valid Parentheses](https://leetcode.com/problems/valid-parentheses/) after lesson 22. Complete one before opening another. External LeetCode submissions are not automatically synchronized with this local tracker.
+After lesson 14, try [Binary Search](https://leetcode.com/problems/binary-search/); after lesson 15, try [Contains Duplicate](https://leetcode.com/problems/contains-duplicate/) and [Two Sum](https://leetcode.com/problems/two-sum/); after lesson 22, try [Valid Parentheses](https://leetcode.com/problems/valid-parentheses/). Complete one before opening another. Use [NeetCode 250](https://neetcode.io/practice/practice/neetcode250) as a topic map, [LeetCode Programming Skills](https://leetcode.com/studyplan/programming-skills/) for implementation fluency, and later [LeetCode 75](https://leetcode.com/studyplan/leetcode-75/) for interview preparation. NeetCode advises knowing loops, conditions, and functions before beginning its lists: [How to Use NeetCode Effectively](https://neetcode.io/courses/lessons/how-to-use-neetcode-effectively). External LeetCode submissions are not automatically synchronized with this local tracker.
 
 ## Source priorities
 
@@ -30,7 +30,8 @@ The DSA view gives three concrete first problems with prerequisite lessons: [Bin
 ## Site behavior
 
 - Home: C++ progress percentage, one next lesson, and one small task. Keep other sections behind Learn, Practice, and More.
-- Learn: show the C++ foundations first; show the DSA roadmap on request.
+- Learn C++: show the 12 foundations with lesson, quiz, and task progress.
+- DSA: a separate tab for the introduction, platform orientation, Easy problem ladder, maths, and full 24-lesson roadmap.
 - Lessons: one concept, a code trace, one task, and a short MCQ check with explanations.
 - Practice: start with the task related to the current lesson; let learners reveal hints one at a time.
 - Mocks: begin with a general first-year C++/OOP quiz. Adapt its topics when an actual exam syllabus or past paper is supplied.

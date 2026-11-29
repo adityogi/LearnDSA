@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS push_tokens (
   FOREIGN KEY(user_id) REFERENCES users(id)
 );`);
 
-const pages = new Set(['index.html', 'course.html', 'lesson.html', 'practice.html', 'mock.html', 'progress.html', 'resources.html', 'account.html', 'playground.html']);
+const pages = new Set(['index.html', 'course.html', 'dsa.html', 'lesson.html', 'practice.html', 'mock.html', 'progress.html', 'resources.html', 'account.html', 'playground.html']);
 const mime = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.svg':'image/svg+xml','.json':'application/json; charset=utf-8'};
 const rate = new Map();
 const streamClients = new Map(); // userId -> Set<{ problemId, send }>
