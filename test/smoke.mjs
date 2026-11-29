@@ -8,6 +8,7 @@ import { lessons, traces } from '../public/content.js';
 import { cppExamples, dsaGuides } from '../public/guides.js';
 import { playgroundTemplates } from '../public/editor.js';
 import { firstEasyProblems, leetCodeReadyAfter, dsaReadyAfter } from '../public/dsa-path.js';
+import { pythonLessons, pythonLessonById } from '../public/python-course.js';
 
 assert.equal(lessons.length, 36);
 assert.ok(Object.keys(traces).length >= 25);
@@ -25,6 +26,9 @@ assert.equal(firstEasyProblems.length, 6);
 assert.deepEqual(firstEasyProblems.map(x => x.number), [2235, 1480, 412, 704, 217, 344]);
 assert.ok(firstEasyProblems.every(x => x.leetcode.startsWith('https://leetcode.com/problems/')));
 assert.ok(firstEasyProblems.every(x => x.after >= leetCodeReadyAfter));
+assert.equal(pythonLessons.length, 10);
+assert.deepEqual(pythonLessons.map(x => x.id), Array.from({length:10}, (_, i) => i + 1));
+assert.equal(pythonLessonById(10).topic, 'Classes and OOP');
 
 // Verify grading across MCQ, Fill-in-the-Blank, and True/False
 const q1Sample = gradeQuiz(cppQuizzes[1], [1, 0, 1, 1, '<<', '\\n', '0', 'true', 'true']);
@@ -66,6 +70,9 @@ try {
   const dsaPage = await fetch(base + '/dsa.html');
   assert.equal(dsaPage.status, 200);
   assert.match(await dsaPage.text(), /data-page="dsa"/);
+  const pythonPage = await fetch(base + '/python.html');
+  assert.equal(pythonPage.status, 200);
+  assert.match(await pythonPage.text(), /data-page="python"/);
   assert.equal((await api('/api/problems', null, 'GET')).data.problems.length, 43);
   const library = (await api('/api/library', null, 'GET')).data;
   assert.equal(library.stages.length, 9);
@@ -74,14 +81,25 @@ try {
   assert.match((await api('/api/library/file?id=tutorial%3A001%20Hello%20World.cpp', null, 'GET')).data.text, /Hello world/);
   assert.equal((await api('/api/library/file?id=tutorial%3A..%2F..%2Fdata.sqlite', null, 'GET')).status, 404);
   assert.equal((await api('/api/progress', null, 'GET')).status, 401);
+  assert.equal((await api('/api/python/run', {code:'print(1)'})).status, 401);
 
   const registered = await api('/api/register', { name: 'Test Learner', email: 'test@example.invalid', password: 'a-long-test-password' });
   assert.equal(registered.status, 201);
   assert.equal((await api('/api/me', null, 'GET')).data.user.name, 'Test Learner');
+  for (const lesson of pythonLessons) {
+    const run = await api('/api/python/run', {code:lesson.code, input:lesson.input || ''});
+    assert.equal(run.status, 200);
+    assert.equal(run.data.ok, true, `Python lesson ${lesson.id}: ${run.data.stderr}`);
+    assert.equal(run.data.stdout.trimEnd(), lesson.output, `Python lesson ${lesson.id} output`);
+  }
+  const pythonError = await api('/api/python/run', {code:'print(', input:''});
+  assert.equal(pythonError.data.ok, false);
+  assert.match(pythonError.data.stderr, /SyntaxError/);
 
   const saved = await api('/api/progress', {
     progress: {
       complete: [1],
+      pythonComplete: [1, 1, 11],
       solved: [],
       quizMisses: { 'C++ basics': 1 },
       quizScores: { 1: 2, 2: { score: 8, total: 9 }, 40: 2 },
@@ -93,11 +111,13 @@ try {
     }
   });
   assert.deepEqual(saved.data.progress.complete, [1]);
+  assert.deepEqual(saved.data.progress.pythonComplete, [1]);
   assert.deepEqual(saved.data.progress.quizScores, { '1': 2, '2': { score: 8, total: 9 } });
   assert.equal(saved.data.progress.examMocks[0].score, 9);
   assert.deepEqual(saved.data.progress.review, ['bank-account']);
   assert.deepEqual(saved.data.progress.reflections, { 'bank-account': 'Check withdrawal boundaries.' });
   assert.deepEqual((await api('/api/progress', null, 'GET')).data.progress.complete, [1]);
+  assert.deepEqual((await api('/api/progress', null, 'GET')).data.progress.pythonComplete, [1]);
 
   const firstCookie = cookie;
   assert.equal((await api('/api/register', { name: 'Other Learner', email: 'other@example.invalid', password: 'another-long-password' })).status, 201);
@@ -152,7 +172,7 @@ try {
   assert.deepEqual(reloaded.complete, [1]);
   assert.ok(reloaded.solved.includes('even-odd'));
   assert.ok(reloaded.solved.includes('gcd-pair'));
-  console.log('Smoke checks passed: 36 lessons, 36 mixed quizzes, 43 problems, local file verify, CLI push, persistence, auth.');
+  console.log('Smoke checks passed: 36 C++/DSA lessons, 10 Python examples, 43 problems, local file verify, CLI push, persistence, auth.');
 } finally {
   child.kill('SIGTERM');
   await rm(temp, { recursive: true, force: true });

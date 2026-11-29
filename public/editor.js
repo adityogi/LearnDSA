@@ -40,7 +40,8 @@ int main() {
 };
 
 // A lightweight textarea editor that keeps native text selection and accessibility.
-export function attachCodeEditor(textarea, {gutter, status, onChange, onRun}) {
+export function attachCodeEditor(textarea, {gutter, status, onChange, onRun, indentSize = 2, indentAfter = '{'}) {
+  const indent = ' '.repeat(indentSize);
   const paint = () => {
     const value = textarea.value;
     if (gutter) gutter.textContent = Array.from({length: value.split('\n').length}, (_, i) => i + 1).join('\n');
@@ -62,12 +63,12 @@ export function attachCodeEditor(textarea, {gutter, status, onChange, onRun}) {
       event.preventDefault();
       const start = textarea.selectionStart, end = textarea.selectionEnd;
       if (start === end && !event.shiftKey) {
-        textarea.setRangeText('  ', start, end, 'end');
+        textarea.setRangeText(indent, start, end, 'end');
       } else {
         const lineStart = textarea.value.lastIndexOf('\n', start - 1) + 1;
         const block = textarea.value.slice(lineStart, end);
         const lines = block.split('\n');
-        const edited = lines.map(line => event.shiftKey ? line.replace(/^ {1,2}/, '') : `  ${line}`).join('\n');
+        const edited = lines.map(line => event.shiftKey ? line.replace(new RegExp(`^ {1,${indentSize}}`), '') : `${indent}${line}`).join('\n');
         textarea.setRangeText(edited, lineStart, end, 'preserve');
         textarea.setSelectionRange(lineStart, lineStart + edited.length);
       }
@@ -75,9 +76,9 @@ export function attachCodeEditor(textarea, {gutter, status, onChange, onRun}) {
     } else if (event.key === 'Enter' && !event.shiftKey) {
       const start = textarea.selectionStart;
       const current = textarea.value.slice(textarea.value.lastIndexOf('\n', start - 1) + 1, start);
-      const indent = current.match(/^\s*/)?.[0] || '';
+      const currentIndent = current.match(/^\s*/)?.[0] || '';
       event.preventDefault();
-      textarea.setRangeText(`\n${indent}${current.trimEnd().endsWith('{') ? '  ' : ''}`, start, textarea.selectionEnd, 'end');
+      textarea.setRangeText(`\n${currentIndent}${current.trimEnd().endsWith(indentAfter) ? indent : ''}`, start, textarea.selectionEnd, 'end');
       changed();
     }
   });

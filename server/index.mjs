@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS push_tokens (
   FOREIGN KEY(user_id) REFERENCES users(id)
 );`);
 
-const pages = new Set(['index.html', 'course.html', 'dsa.html', 'lesson.html', 'practice.html', 'mock.html', 'progress.html', 'resources.html', 'account.html', 'playground.html']);
+const pages = new Set(['index.html', 'course.html', 'dsa.html', 'python.html', 'lesson.html', 'practice.html', 'mock.html', 'progress.html', 'resources.html', 'account.html', 'playground.html']);
 const mime = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.svg':'image/svg+xml','.json':'application/json; charset=utf-8'};
 const rate = new Map();
 const streamClients = new Map(); // userId -> Set<{ problemId, send }>
@@ -97,6 +97,7 @@ function sanitizeProgress(p) {
   if (!p || typeof p !== 'object' || Array.isArray(p)) return null;
   return {
     complete: Array.isArray(p.complete) ? [...new Set(p.complete.filter(n=>Number.isInteger(n)&&n>=1&&n<=36))].slice(0,36) : [],
+    pythonComplete: Array.isArray(p.pythonComplete) ? [...new Set(p.pythonComplete.filter(n=>Number.isInteger(n)&&n>=1&&n<=10))].slice(0,10) : [],
     solved: Array.isArray(p.solved) ? [...new Set(p.solved.filter(id=>problemById.has(id)))].slice(0,problems.length) : [],
     quizMisses: Object.fromEntries(Object.entries(p.quizMisses||{}).filter(([k,v])=>/^[a-z0-9 &-]{1,50}$/i.test(k)&&Number.isInteger(v)&&v>=0&&v<1000)),
     quizScores: Object.fromEntries(Object.entries(p.quizScores||{}).filter(([k,v])=>{
@@ -115,7 +116,7 @@ function sanitizeProgress(p) {
 function loadUserProgress(userId) {
   const row = db.prepare('SELECT progress_json FROM users WHERE id = ?').get(userId);
   const parsed = row ? JSON.parse(row.progress_json || '{}') : {};
-  return sanitizeProgress(parsed) || {complete:[],solved:[],quizMisses:{},quizScores:{},examMocks:[],attempts:{},review:[],reflections:{},timedSets:[]};
+  return sanitizeProgress(parsed) || {complete:[],pythonComplete:[],solved:[],quizMisses:{},quizScores:{},examMocks:[],attempts:{},review:[],reflections:{},timedSets:[]};
 }
 
 function recordGradeResult(userId, problem, gradeResult) {
@@ -165,9 +166,9 @@ function resolveProblem({ problemId, code, filename }) {
   return null;
 }
 
-function runProcess(cmd, args, input = '', timeoutMs = 3000) {
+function runProcess(cmd, args, input = '', timeoutMs = 3000, options = {}) {
   return new Promise(resolveResult => {
-    const child = spawn(cmd, args, {stdio:['pipe','pipe','pipe'], detached:true});
+    const child = spawn(cmd, args, {stdio:['pipe','pipe','pipe'], detached:true, ...options});
     let stdout = '', stderr = '', ended = false, tooMuch = false, timedOut = false;
     const finish = result => { if (!ended) { ended = true; clearTimeout(timer); resolveResult(result); } };
     const stop = () => { try { process.kill(-child.pid, 'SIGKILL'); } catch { child.kill('SIGKILL'); } };
@@ -191,6 +192,17 @@ async function compileAndRun(code, inputs) {
     for (const input of inputs) results.push(await runProcess(binary, [], input, 2000));
     return {compiled:true, results};
   } finally { await rm(dir,{recursive:true,force:true}); }
+}
+
+async function runPython(code, input) {
+  if (typeof code !== 'string' || !code.trim() || code.length > 12000) throw new Error('Code must be 1–12,000 characters.');
+  if (typeof input !== 'string' || input.length > 4000) throw new Error('Input must be at most 4,000 characters.');
+  const dir = await mkdtemp(join(tmpdir(), 'dsa-lab-python-'));
+  try {
+    const source = join(dir, 'example.py');
+    await writeFile(source, code);
+    return await runProcess(process.env.DSA_PYTHON_BIN || 'python3', ['-I', '-B', source], input, 2000, {cwd:dir});
+  } finally { await rm(dir, {recursive:true, force:true}); }
 }
 
 async function gradeProblem(problem, code) {
@@ -379,6 +391,10 @@ async function api(req, res, path, urlObj) {
 
   const u=userFor(req);
   if (!u) return json(res,401,{error:'Sign in to continue.'});
+  if (path === '/api/python/run') {
+    if (!throttle('run:'+u.id,45,60000)) return json(res,429,{error:'Runner limit reached. Try again in a minute.'});
+    return json(res,200,await runPython(data.code, String(data.input ?? '')));
+  }
   if (path === '/api/push-token') {
     const token = `dsa_${randomBytes(20).toString('hex')}`;
     const hash = createHash('sha256').update(token).digest('hex');

@@ -3,13 +3,14 @@ import { lessonQuizzes, cppExamQuestions, gradeQuiz } from './quiz.js';
 import { cppExamples, dsaGuides, problemGuides } from './guides.js';
 import { attachCodeEditor, playgroundTemplates } from './editor.js';
 import { leetCodeReadyAfter, dsaReadyAfter, firstEasyProblems, dsaFoundations, dsaMath } from './dsa-path.js';
+import { pythonLessons, pythonLessonById } from './python-course.js';
 
 const $ = (selector, root=document) => root.querySelector(selector);
 const $$ = (selector, root=document) => [...root.querySelectorAll(selector)];
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const page = document.body.dataset.page;
 const params = new URLSearchParams(location.search);
-const defaultProgress = () => ({complete:[],solved:[],quizMisses:{},quizScores:{},examMocks:[],attempts:{},review:[],reflections:{},timedSets:[]});
+const defaultProgress = () => ({complete:[],pythonComplete:[],solved:[],quizMisses:{},quizScores:{},examMocks:[],attempts:{},review:[],reflections:{},timedSets:[]});
 const state = {user:null,progress:defaultProgress(),problems:[],theme:localStorage.getItem('dsa_theme')||'light'};
 document.documentElement.dataset.theme=state.theme;
 let activeStream = null;
@@ -163,7 +164,7 @@ function copyButtonsInit(root = document) {
 }
 
 function shell() {
-  const nav=[['Home','/index.html','home'],['Learn C++','/course.html','course'],['DSA','/dsa.html','dsa'],['Library','/resources.html','resources'],['Practice','/practice.html','practice'],['Progress','/progress.html','progress']];
+  const nav=[['Home','/index.html','home'],['Learn C++','/course.html','course'],['DSA','/dsa.html','dsa'],['Python','/python.html','python'],['Library','/resources.html','resources'],['Practice','/practice.html','practice'],['Progress','/progress.html','progress']];
   $('#shell').innerHTML=`<header class="shell-header"><div class="header-inner">
     <a class="brand" href="/index.html" aria-label="DSA Lab home"><span class="brand-mark">&lt;/&gt;</span><span>DSA Lab<small>Start here. Go far.</small></span></a>
     <nav class="top-nav" id="top-nav" aria-label="Main navigation">${nav.map(([label,url,key])=>`<a href="${url}" class="${page===key?'active':''}">${label}</a>`).join('')}<details class="more-nav"><summary>More</summary><div><a href="/mock.html">Exam & timed sets</a><a href="/playground.html">Playground</a></div></details></nav>
@@ -188,7 +189,7 @@ function renderHome() {
   <section class="card focus-card"><div><span class="eyebrow">Your C++ foundations</span><h2>${cppPercent()}% complete</h2><p>${state.progress.complete.filter(id=>id<=12).length} of 12 beginner lessons completed</p><div class="mini-bar"><span style="width:${cppPercent()}%"></span></div></div><div class="focus-stats"><span><strong>${quizDone}/12</strong> lesson quizzes passed</span><span><strong>${codeDone}/${cppProblems().length}</strong> C++ coding tasks verified</span></div></section>
   <div class="section-heading"><div><span class="eyebrow">Your next step</span><h2>${esc(next.title)}</h2><p>${esc(next.summary)}</p></div><a class="btn dark" href="${lessonUrl(next.id)}">Open lesson →</a></div>
   <div class="next-links"><a class="card next-link" href="/course.html"><strong>See C++ lessons</strong><span>Four weeks of beginner foundations →</span></a><a class="card next-link" href="${lessonUrl(next.id)}#verify-code"><strong>Push & verify code</strong><span>Verify right inside your current lesson →</span></a><a class="card next-link" href="/resources.html?file=tutorial%3A001%20Hello%20World.cpp"><strong>Read your C++ files</strong><span>Start with the first local example →</span></a></div>
-  <details class="later-path card"><summary>What comes after C++?</summary><p>After C++ lesson 10, try your first LeetCode Easy. Finish all 12 foundation lessons before the DSA course. The later path includes NeetCode patterns, placement practice, and contest topics. Python is an optional path after C++.</p><a href="/dsa.html">Explore DSA from zero →</a></details>`;
+  <details class="later-path card"><summary>What comes after C++?</summary><p>After C++ lesson 10, try your first LeetCode Easy. Finish all 12 foundation lessons before the DSA course. Python is an optional language path with its own small examples.</p><a href="/dsa.html">Explore DSA from zero →</a><br><a href="/python.html">Learn Python from zero →</a></details>`;
 }
 
 function renderCourse() {
@@ -250,6 +251,62 @@ public:
     <section class="card progress-card dsa-section"><span class="eyebrow">Practice rhythm</span><h2>Build a pattern, not a streak.</h2><p>Learn one idea, solve a few small variations, and say the approach aloud: brute force, useful invariant, correctness, time, space, and edge cases. When stuck, review a solution and implement it again from memory. Revisit mistakes. Use <a href="/mock.html">timed sets and mocks</a> occasionally to practise choosing an approach under pressure.</p><div class="dsa-resource-links"><a href="https://leetcode.com/problemset/" target="_blank" rel="noopener noreferrer">LeetCode problemset ↗</a><a href="https://neetcode.io/" target="_blank" rel="noopener noreferrer">NeetCode patterns ↗</a><a href="https://takeuforward.org/prep-hub/strivers-a2z-dsa-sheet" target="_blank" rel="noopener noreferrer">Striver A2Z ↗</a><a href="https://www.youtube.com/watch?v=0IAPZzGSbME" target="_blank" rel="noopener noreferrer">Abdul Bari’s algorithm introduction ↗</a><a href="https://www.naukri.com/code360/problem-of-the-day" target="_blank" rel="noopener noreferrer">Code360 Problem of the Day ↗</a></div></section>`;
   if (location.hash) setTimeout(() => $(location.hash)?.scrollIntoView(), 50);
 }
+function renderPython() {
+  const lesson = pythonLessonById(params.get('lesson')) || pythonLessons[0];
+  const completed = state.progress.pythonComplete || [];
+  const isDone = completed.includes(lesson.id);
+  const next = pythonLessons.find(item => item.id === lesson.id + 1);
+  const lessonLinks = pythonLessons.map(item => `<a href="/python.html?lesson=${item.id}" class="python-lesson-link ${item.id === lesson.id ? 'active' : ''}" ${item.id === lesson.id ? 'aria-current="page"' : ''}><span class="python-lesson-num">${String(item.id).padStart(2, '0')}</span><span><strong>${esc(item.title)}</strong><small>${esc(item.topic)}</small></span><span aria-hidden="true">${completed.includes(item.id) ? '✓' : '→'}</span></a>`).join('');
+
+  $('#main').innerHTML = `<div class="python-hero"><span class="eyebrow light">Optional language path · absolute beginner</span><h1>Learn Python, one idea at a time.</h1><p>Read a tiny example, predict its output, run it, then change one line. These lessons work even if you have never coded.</p><a class="btn primary" href="#python-lesson">Open the current lesson →</a></div>
+    <div class="card python-progress"><div><span class="eyebrow">Your Python path</span><strong>${completed.length}/${pythonLessons.length} lessons complete · ${Math.round(completed.length / pythonLessons.length * 100)}%</strong><div class="mini-bar"><span style="width:${Math.round(completed.length / pythonLessons.length * 100)}%"></span></div></div><p>Python is optional. Your C++ and DSA progress stay separate.</p></div>
+    <div class="python-layout"><nav class="card python-index" aria-label="Python lessons"><div class="python-index-head"><span class="eyebrow">Ten short lessons</span><h2>Pick one step.</h2></div>${lessonLinks}</nav>
+    <article id="python-lesson" class="python-content"><div class="python-lesson-head"><span class="eyebrow">Lesson ${lesson.id} of ${pythonLessons.length} · ${esc(lesson.topic)}</span><h2>${esc(lesson.title)}</h2><p>${esc(lesson.idea)}</p></div>
+      <section class="card python-card"><div class="python-card-head"><div><span class="eyebrow">Example</span><h3>Read it, then predict what appears.</h3></div>${pill('Python 3', 'mint')}</div><div class="editor-frame"><pre id="python-lines" class="editor-gutter" aria-hidden="true"></pre><textarea id="python-code" class="editor editor-with-gutter python-editor" spellcheck="false" aria-label="Python example code" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea></div><div id="python-editor-status" class="editor-status" aria-live="polite"></div><div class="field"><label for="python-input">Program input ${lesson.input ? '(sample included)' : '(optional)'}</label><textarea id="python-input" placeholder="Type the lines that input() should read, if any"></textarea></div><div class="editor-actions"><button type="button" id="python-run" class="btn dark">Run Python →</button><button type="button" id="python-reset" class="btn outline">Reset example</button></div><p class="small muted python-run-note">Running code uses the local Python 3 interpreter and requires a local account. ⌘/Ctrl + Enter also runs it.</p><div id="python-run-result" class="result-panel" role="status" aria-live="polite"><p>Predict the output first, then run the example.</p></div><details class="python-reveal"><summary>Reveal the starter output and explanation</summary><pre>${esc(lesson.output)}</pre><p>${esc(lesson.why)}</p></details></section>
+      <section class="card python-card"><span class="eyebrow">Make it yours</span><h3>Change one thing.</h3><p>${esc(lesson.tryThis)}</p></section>
+      <section class="card python-card"><span class="eyebrow">Quick check</span><h3>${esc(lesson.check)}</h3><div class="python-check-row"><input id="python-answer" aria-label="Your answer" autocomplete="off" placeholder="Type a short answer"><button type="button" id="python-check" class="btn outline">Check answer</button></div><p class="small muted">Hint: ${esc(lesson.hint)}</p><div id="python-check-result" role="status" aria-live="polite"></div><div class="python-finish"><button type="button" id="python-mark" class="btn dark" disabled>${isDone ? 'Completed ✓' : 'Mark lesson complete'}</button>${next ? `<a class="btn outline" href="/python.html?lesson=${next.id}">Next lesson →</a>` : `<a class="btn outline" href="/dsa.html">Explore DSA →</a>`}</div><p class="small muted">Check your answer to unlock completion. Sign in to save it to your account.</p></section>
+      <div class="python-reference"><strong>Want another explanation?</strong> The <a href="https://docs.python.org/3/tutorial/" target="_blank" rel="noopener noreferrer">official Python tutorial ↗</a> is a useful reference after these first steps.</div>
+    </article></div>`;
+
+  const code = $('#python-code'), input = $('#python-input');
+  const codeKey = `dsa_python_code_${lesson.id}`, inputKey = `dsa_python_input_${lesson.id}`;
+  code.value = localStorage.getItem(codeKey) ?? lesson.code;
+  input.value = localStorage.getItem(inputKey) ?? (lesson.input || '');
+  const paint = attachCodeEditor(code, {gutter:$('#python-lines'), status:$('#python-editor-status'), indentSize:4, indentAfter:':', onChange:value=>localStorage.setItem(codeKey,value), onRun:()=>$('#python-run').click()});
+  input.oninput = () => localStorage.setItem(inputKey, input.value);
+  $('#python-reset').onclick = () => {
+    if (code.value !== lesson.code && !confirm('Replace your edited code with the starter example?')) return;
+    localStorage.removeItem(codeKey); localStorage.removeItem(inputKey);
+    code.value = lesson.code; input.value = lesson.input || '';
+    $('#python-run-result').innerHTML = '<p>Starter example restored. Predict the output before running.</p>';
+    paint(); code.focus();
+  };
+  $('#python-run').onclick = async () => {
+    if (!state.user) return location.assign(authLink());
+    const button = $('#python-run'); button.disabled = true; button.textContent = 'Running…';
+    $('#python-run-result').innerHTML = '<p>Running your Python code…</p>';
+    try {
+      const result = await post('/api/python/run', {code:code.value, input:input.value});
+      $('#python-run-result').innerHTML = `<div class="feedback ${result.ok ? 'good' : 'bad'}">${result.ok ? 'Program finished' : result.timedOut ? 'Time limit exceeded' : result.tooMuch ? 'Output limit exceeded' : 'Program stopped'}</div><div class="test-case"><strong>Output</strong><pre>${esc(result.stdout || '(no output)')}</pre>${result.stderr ? `<strong>Python message</strong><pre>${esc(result.stderr)}</pre>` : ''}</div>`;
+    } catch (error) { $('#python-run-result').innerHTML = `<div class="feedback bad">${esc(error.message)}</div>`; }
+    finally { button.disabled = false; button.textContent = 'Run Python →'; }
+  };
+  $('#python-check').onclick = () => {
+    const answer = $('#python-answer').value.trim().toLowerCase();
+    const correct = answer === lesson.answer.toLowerCase();
+    $('#python-check-result').innerHTML = `<div class="feedback ${correct ? 'good' : 'bad'}">${correct ? `Correct. ${esc(lesson.why)}` : 'Not yet. Read the example and try the hint.'}</div>`;
+    if (correct && !isDone) $('#python-mark').disabled = false;
+  };
+  $('#python-answer').onkeydown = event => { if (event.key === 'Enter') { event.preventDefault(); $('#python-check').click(); } };
+  $('#python-mark').onclick = async () => {
+    if (!state.user) return location.assign(authLink());
+    if (isDone) return;
+    const button = $('#python-mark'); button.disabled = true;
+    try { state.progress.pythonComplete = [...new Set([...(state.progress.pythonComplete || []), lesson.id])]; await saveProgress(); toast('Python lesson saved.'); renderPython(); }
+    catch (error) { button.disabled = false; toast(error.message); }
+  };
+}
+
 function renderGradeCasesHtml(result, sourceLabel='') {
   if (!result.compiled) {
     return `${sourceLabel?`<div class="verify-meta">${esc(sourceLabel)}</div>`:''}<div class="feedback bad">Compiler feedback</div><div class="test-case bad"><pre>${esc(result.error)}</pre></div>`;
@@ -817,5 +874,5 @@ function renderAccount(){if(state.user){$('#main').innerHTML=`<div class="page-h
   $('#auth-form').onsubmit=async e=>{e.preventDefault();const button=$('#auth-submit');button.disabled=true;try{await post(mode==='login'?'/api/login':'/api/register',{name:$('#auth-name').value,email:$('#auth-email').value,password:$('#auth-password').value});const redirect=params.get('redirect');location.assign(redirect?.startsWith('/')&&!redirect.startsWith('//')?redirect:'/index.html');}catch(error){$('#auth-error').innerHTML=`<div class="feedback bad">${esc(error.message)}</div>`;}finally{button.disabled=false;}};
 }
 
-async function init(){try{const [me,problemData]=await Promise.all([request('/api/me'),request('/api/problems')]);state.user=me.user;state.problems=problemData.problems;if(state.user){const p=await request('/api/progress');state.progress={...defaultProgress(),...p.progress};}}catch(error){console.error(error);$('#main').innerHTML=`<div class="feedback bad">The local server is unavailable. Reload the page after starting it.</div>`;return;}shell();const renderers={home:renderHome,course:renderCourse,dsa:renderDSA,lesson:renderLesson,practice:renderPractice,mock:renderMock,progress:renderProgress,resources:renderResources,account:renderAccount,playground:renderPlayground};(renderers[page]||renderHome)();}
+async function init(){try{const [me,problemData]=await Promise.all([request('/api/me'),request('/api/problems')]);state.user=me.user;state.problems=problemData.problems;if(state.user){const p=await request('/api/progress');state.progress={...defaultProgress(),...p.progress};}}catch(error){console.error(error);$('#main').innerHTML=`<div class="feedback bad">The local server is unavailable. Reload the page after starting it.</div>`;return;}shell();const renderers={home:renderHome,course:renderCourse,dsa:renderDSA,python:renderPython,lesson:renderLesson,practice:renderPractice,mock:renderMock,progress:renderProgress,resources:renderResources,account:renderAccount,playground:renderPlayground};(renderers[page]||renderHome)();}
 init();

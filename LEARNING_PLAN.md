@@ -36,7 +36,7 @@ After lesson 14, try [Binary Search](https://leetcode.com/problems/binary-search
 - Practice: start with the task related to the current lesson; let learners reveal hints one at a time.
 - Mocks: begin with a general first-year C++/OOP quiz. Adapt its topics when an actual exam syllabus or past paper is supplied.
 - Progress: separate lesson completion, MCQ checks, coding tasks, and mock scores; suggest one weak topic to revisit.
-- Python: optional later path after the C++ foundations. It does not interrupt the first C++ lesson.
+- Python: a separate optional path with 10 short lessons, editable examples, output prediction, and account-saved lesson completion. It does not interrupt the first C++ lesson.
 
 The public site remains a later deployment. This local preview has per-account progress and a local C++ runner. Public code execution will require the dedicated isolated runner described in `PUBLIC_LAUNCH.md`.
 

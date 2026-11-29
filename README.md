@@ -4,7 +4,7 @@ A beginner-first, multi-page C++ and DSA learning site. The 12-week course has 3
 
 ## Run locally
 
-Requires Node.js 22+ and the macOS C++ compiler (`clang++`). From this folder:
+Requires Node.js 22+, the macOS C++ compiler (`clang++`), and Python 3 for the optional Python examples. From this folder:
 
 ```sh
 npm run dev
@@ -12,13 +12,14 @@ npm run dev
 
 Open <http://127.0.0.1:8766/>. No package installation is needed. `npm run check` verifies JavaScript syntax.
 
-The server binds to `127.0.0.1` intentionally. Accounts and progress live in `data.sqlite` in this folder; passwords are salted and hashed, and sessions use HTTP-only cookies. Code drafts and the color theme stay in the browser. The C++ runner compiles and executes submitted code on this computer with time and output limits. It is a **local development runner**, not a safe public code execution service. Do not expose this server to the internet. A public launch needs a separately isolated runner, production identity, HTTPS, and deployment storage. The account UI states this limitation.
+The server binds to `127.0.0.1` intentionally. Accounts and progress live in `data.sqlite` in this folder; passwords are salted and hashed, and sessions use HTTP-only cookies. Code drafts and the color theme stay in the browser. The C++ and Python runners execute submitted code on this computer with time and output limits. They are **local development runners**, not safe public code execution services. Do not expose this server to the internet. A public launch needs separately isolated runners, production identity, HTTPS, and deployment storage. The account UI states this limitation.
 
 ## Pages
 
 - `/index.html` — learner dashboard
 - `/course.html` — 12 C++ foundation lessons, with a clear first LeetCode milestone after lesson 10
 - `/dsa.html` — DSA from zero, a gentle LeetCode Easy path, NeetCode introduction, and all 24 DSA lessons
+- `/python.html` — optional 10-lesson Python path with editable examples, output checks, and saved progress
 - `/lesson.html?id=1` — lesson, trace, task, and explained MCQ check
 - `/practice.html` — 12 graded C++ problems with progressive hints
 - `/mock.html` — first-year C++/OOP exam mock and later timed coding sets
@@ -32,6 +33,8 @@ The server binds to `127.0.0.1` intentionally. Accounts and progress live in `da
 The single local source entry point is [content/library/README.md](content/library/README.md). It contains the ordered C++ path, original examples, personal notes and exam material, projects, Coding Club checkout, CP roadmap, and archived earlier site. The website exposes a curated, read-only text view of the examples and notes. Books, exam PDFs, spreadsheets, binaries, and archived source Git metadata stay local and are excluded from the repository.
 
 The original beginner lessons are checked against [LearnCpp](https://www.learncpp.com/) and the local `content/library/cpp/examples/` files. [LeetCode Programming Skills](https://leetcode.com/studyplan/programming-skills/) and [NeetCode 250](https://neetcode.io/practice/practice/neetcode250) are later practice paths. The [C++ and OOP crash course](https://adityogi.github.io/learn-cpp-oops/) informs exam revision. The local Coding Club materials are supporting references. Coding Club participation is not part of the course. Lessons and exercises here are original summaries and examples.
+
+The optional Python page uses original beginner examples and points to the [official Python tutorial](https://docs.python.org/3/tutorial/) for more detail.
 
 ## Practice method
 
