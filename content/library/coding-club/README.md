@@ -1,8 +1,18 @@
 # Coding Club reference shelf
 
-Start with the [C++ learning path](../cpp/README.md). This folder is for optional DSA and project references after the basics.
+Start with the [Beginner Guides](../guides/README.md) and the [C++ learning path](../cpp/README.md). This folder holds the Coding Club RVCE archive and competitive programming roadmap for **after** you finish the C++ basics.
 
-- [RVCE Coding Bootkit](https://github.com/codingclubrvce/RVCE-Coding-Bootkit): many topic pages and linked resources. The full checkout and its Git metadata remain in this local workspace but are excluded from this repository.
-- `cp_roadmap_coding_club_RVCE.html` (local only): a broad CP roadmap. Use it for an overview after the website’s beginner lessons, not as a first-day checklist.
+## What Is Inside
 
-The website’s DSA path gives a small set of first LeetCode tasks before the larger resource lists.
+- [`cp_roadmap_coding_club_RVCE.html`](cp_roadmap_coding_club_RVCE.html): A broad Competitive Programming & DSA roadmap (open in your browser). Use it as a big-picture overview after completing the beginner C++ lessons, not as a day-1 checklist.
+- [`RVCE-Coding-Bootkit/README.md`](RVCE-Coding-Bootkit/README.md): Original RVCE Coding Bootkit repository metadata, contribution guide, and GPA calculator link.
+
+## Where the Bootkit Topic Folders Live
+
+To make this study library easier to browse for beginners, the Bootkit's topic folders were sorted into clear top-level shelves:
+
+- **[DSA Library](../dsa/README.md)** — Topic-wise C++ DSA implementations, Striver SDE sheet solutions, and DSA visualizers.
+- **[All Other Topics](../topics/README.md)** — Languages (`C`, `Python`, `Java`, `JavaScript`), CS Fundamentals (`Git-GitHub`, `OS`, `DBMS`, `CN`, `System-Design`), Web & Mobile, Specialized Tracks (`AI-ML`, `CTF`, `Cloud-DevOps`, etc.), and Career (`CP`, `Projects`, `Hackathons`, `Internships`).
+- **[C++ Resources Shelf](../cpp/resources/README.md)** — C++ books, free resources, tools, and sample projects.
+
+The Bootkit checkout, CP roadmap, and other linked reference shelves are local workspace material and are excluded from the GitHub repository.
