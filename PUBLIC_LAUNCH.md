@@ -1,12 +1,11 @@
-# Public launch path
+# Public launch status
 
-The learner chose a public site with individual accounts and a dedicated isolated C++ runner. The current site is a working local preview. Its Node process serves the UI, stores account progress in SQLite, and runs C++ on the same local machine; it must stay bound to loopback.
+DSA Lab is deployed at [dsa-lab-tau.vercel.app](https://dsa-lab-tau.vercel.app/) from `adityogi/LearnDSA` on Vercel. The project is `adityogis-projects/dsa-lab`. Production uses HTTPS, Neon Postgres for accounts and progress, and Vercel Sandbox for isolated C++ and Python execution. Local `npm run dev` remains bound to loopback and uses local SQLite and compilers unless cloud environment variables are configured.
 
-Before opening access to everyone:
+## Before inviting learners broadly
 
-1. Deploy the website and progress API behind HTTPS with a production identity provider, verified email or social sign-in, and a managed database. Migrate the existing `users`/`progress` model without exposing local `data.sqlite`.
-2. Put compilation and execution in a separate runner service. Each submission needs its own short-lived container or microVM, a read-only base image, an empty writable scratch area, no network egress, an unprivileged user, CPU/memory/process/output limits, and a hard timeout. The web service sends only source, stdin, and trusted test IDs; the runner returns compiler output and test results. No user password, session cookie, database credential, or host filesystem is passed to the runner.
-3. Keep hidden test inputs and expected outputs on the server. Limit submission size and frequency, clean up every job, and monitor runner capacity and failures.
-4. Add account recovery, abuse controls, privacy text for submitted code, deployment backups, and end-to-end browser checks before inviting users.
+1. Add verified email or social sign-in, account recovery, and clear privacy text for account data and submitted code. The current registration is a custom email/password flow without email verification or recovery.
+2. Review rate limits, runner quotas and cost alerts, hidden tests, backups, and operational monitoring. Keep database and Sandbox credentials only in Vercel environment variables; do not commit `.env.local` or local `data.sqlite`.
+3. Test account creation, sign-in, progress, code execution, and deletion on the production domain after each material backend change. Keep the local smoke suite passing before pushing to `main`.
 
-This is a deployment boundary, not an instruction to expose the local `npm run dev` server. No public runner or hosting provider is configured in this workspace yet.
+Git pushes to `main` trigger Vercel production deployments. The live deployment and Git history should be kept in sync. Preview deployments may require Vercel sign-in; the production URL is publicly accessible.

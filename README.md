@@ -2,17 +2,22 @@
 
 A beginner-first, multi-page C++ and DSA learning site. The 12-week course has 36 short lessons (three 25-minute sessions per week), 15 graded C++ tasks, step-by-step traces, hints, a 12-question C++/OOP exam mock, timed coding sets, an improved local C++ playground, 28 DSA practice tasks, and account-based progress. The home page starts with one C++ lesson and tracks C++ lessons, quizzes, and coding tasks separately. See [LEARNING_PLAN.md](LEARNING_PLAN.md) for the staged learning path.
 
+## Live site
+
+[DSA Lab on Vercel](https://dsa-lab-tau.vercel.app/) serves the public website. The API stores accounts and progress in Neon Postgres; C++ and Python submissions run in separate, short-lived Vercel Sandbox instances. Git pushes to `main` trigger new production deployments. See [PUBLIC_LAUNCH.md](PUBLIC_LAUNCH.md) for the remaining account and operations work before inviting learners broadly.
+
 ## Run locally
 
 Requires Node.js 22+, the macOS C++ compiler (`clang++`), and Python 3 for the optional Python examples. From this folder:
 
 ```sh
+npm ci
 npm run dev
 ```
 
-Open <http://127.0.0.1:8766/>. No package installation is needed. `npm run check` verifies JavaScript syntax.
+Open <http://127.0.0.1:8766/>. `npm run check` verifies JavaScript syntax; `npm test` runs the local smoke suite.
 
-The server binds to `127.0.0.1` intentionally. Accounts and progress live in `data.sqlite` in this folder; passwords are salted and hashed, and sessions use HTTP-only cookies. Code drafts and the color theme stay in the browser. The C++ and Python runners execute submitted code on this computer with time and output limits. They are **local development runners**, not safe public code execution services. Do not expose this server to the internet. A public launch needs separately isolated runners, production identity, HTTPS, and deployment storage. The account UI states this limitation.
+The local server binds to `127.0.0.1`. Without cloud environment variables, accounts and progress live in local `data.sqlite`; local C++ and Python runners execute code on this computer. Do not expose `npm run dev` to the internet. The Vercel deployment uses Neon and isolated Sandbox runners. Code drafts and the color theme stay in the browser.
 
 ## Pages
 
