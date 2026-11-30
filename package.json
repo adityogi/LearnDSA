@@ -3,10 +3,23 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "node server/index.mjs",
+    "dev:cloud": "node --env-file=.env.local server/index.mjs",
+    "db:migrate": "node --env-file=.env.local bin/migrate-db.mjs",
+    "build:library": "node bin/build-library.mjs",
     "push": "node bin/push.mjs",
-    "check": "node --check server/index.mjs && node --check server/problems.mjs && node --check server/library.mjs && node --check bin/push.mjs && node --check public/app.js && node --check public/content.js && node --check public/guides.js && node --check public/dsa-path.js && node --check public/python-course.js && node --check public/python-extended.js && node --check public/videos.js && node --check public/editor.js && node --check public/quiz.js",
+    "check": "node --check server.mjs && node --check server/routes.mjs && node --check server/db.mjs && node --check server/runner.mjs && node --check server/index.mjs && node --check server/problems.mjs && node --check server/library.mjs && node --check server/library-fs.mjs && node --check bin/push.mjs && node --check bin/migrate-db.mjs && node --check bin/build-library.mjs && node --check public/workspace-fs.js && node --check public/app.js && node --check public/content.js && node --check public/guides.js && node --check public/dsa-path.js && node --check public/python-course.js && node --check public/python-extended.js && node --check public/videos.js && node --check public/editor.js && node --check public/quiz.js",
     "test": "node test/smoke.mjs"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "@neondatabase/serverless": "^1.2.2",
+    "@vercel/functions": "^3.12.0",
+    "@vercel/sandbox": "4.0.0",
+    "hono": "^4.13.23"
   }
 }

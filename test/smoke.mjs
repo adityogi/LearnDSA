@@ -48,7 +48,7 @@ const port = 8877;
 const base = `http://127.0.0.1:${port}`;
 const child = spawn(process.execPath, ['server/index.mjs'], {
   cwd: new URL('..', import.meta.url),
-  env: { ...process.env, PORT: String(port), DSA_DB_PATH: join(temp, 'test.sqlite'), DSA_SOLUTIONS_DIR: solTemp },
+  env: { ...process.env, PORT: String(port), DSA_DB_PATH: join(temp, 'test.sqlite'), DSA_SOLUTIONS_DIR: solTemp, DSA_RUNNER: 'local' },
   stdio: ['ignore', 'pipe', 'pipe']
 });
 let cookie = '';
@@ -168,6 +168,10 @@ try {
   assert.equal(pushRes.data.passed, pushRes.data.total);
   assert.ok(pushRes.data.progress.solved.includes('gcd-pair'));
   cookie = savedCookie;
+  const latestPush = await api('/api/push/latest?problemId=gcd-pair&since=0', null, 'GET');
+  assert.equal(latestPush.status, 200);
+  assert.equal(latestPush.data.event?.payload?.source, 'push');
+  assert.equal(latestPush.data.event?.payload?.passed, latestPush.data.event?.payload?.total);
 
   await api('/api/logout', {});
   assert.equal((await api('/api/progress', null, 'GET')).status, 401);

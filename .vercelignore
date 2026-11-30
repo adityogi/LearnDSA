@@ -1,0 +1,15 @@
+data.sqlite
+data.sqlite-shm
+data.sqlite-wal
+.local-source-git/
+solutions/
+test/
+.env*
+.DS_Store
+*.pdf
+*.ppt
+*.pptx
+*.xlsx
+*.exe
+*.dSYM/
+content/library/

@@ -24,3 +24,5 @@ node_modules/
 !/content/library/cpp/resources/Course-Notes/README.md
 /content/library/cpp/resources/Free-Resources/cpp_basic_to_advance/Projects/*/*.txt
 solutions/
+.vercel
+.env*

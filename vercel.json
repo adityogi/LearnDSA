@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["iad1"],
+  "functions": {
+    "server.mjs": {
+      "excludeFiles": "{data.sqlite*,solutions/**,test/**,.local-source-git/**,content/library/**}"
+    }
+  }
+}

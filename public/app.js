@@ -5,6 +5,16 @@ import { attachCodeEditor, playgroundTemplates } from './editor.js';
 import { leetCodeReadyAfter, dsaReadyAfter, firstEasyProblems, dsaFoundations, dsaMath, dsaStarterTopics } from './dsa-path.js';
 import { pythonLessons, pythonLessonById, pythonStages } from './python-course.js';
 import { cppVideos, pythonVideos } from './videos.js';
+import {
+  supportsFolderWatch,
+  loadSavedDirHandle,
+  pickSolutionsDirectory,
+  checkDirPermission,
+  readSolutionFile,
+  writeSolutionFile,
+  sha256Hex,
+  starterContentFor
+} from './workspace-fs.js';
 
 const $ = (selector, root=document) => root.querySelector(selector);
 const $$ = (selector, root=document) => [...root.querySelectorAll(selector)];
@@ -12,9 +22,11 @@ const esc = value => String(value ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<
 const page = document.body.dataset.page;
 const params = new URLSearchParams(location.search);
 const defaultProgress = () => ({complete:[],pythonComplete:[],solved:[],quizMisses:{},quizScores:{},examMocks:[],attempts:{},review:[],reflections:{},timedSets:[]});
-const state = {user:null,progress:defaultProgress(),problems:[],theme:localStorage.getItem('dsa_theme')||'light'};
+const state = {user:null,capabilities:{localWorkspace:true,sandboxRunner:false,postgres:false},progress:defaultProgress(),problems:[],theme:localStorage.getItem('dsa_theme')||'light'};
 document.documentElement.dataset.theme=state.theme;
 let activeStream = null;
+let activeWatchTimer = null;
+let activePushTimer = null;
 let traceTimer = null;
 
 async function request(path, options={}) {
@@ -53,6 +65,10 @@ function countCppQuizzesPassed() {
 }
 function pushTokenKey() { return state.user ? `dsa_push_token_${state.user.id}` : 'dsa_push_token'; }
 function getSavedPushToken() { return localStorage.getItem(pushTokenKey()) || ''; }
+function cliAuthCommand(token) {
+  const isDefaultLocal = location.origin === 'http://127.0.0.1:8766';
+  return isDefaultLocal ? `npm run push -- --auth ${token}` : `npm run push -- --auth ${token} --url ${location.origin}`;
+}
 
 function inlineFormat(raw) {
   const tokens = [];
@@ -271,7 +287,7 @@ function renderPython() {
     <nav class="python-stage-tabs" aria-label="Python learning tracks">${stageLinks}</nav>
     <div class="python-layout"><nav class="card python-index" aria-label="Python lessons"><div class="python-index-head"><span class="eyebrow">Your learning steps</span><h2>Pick one lesson.</h2></div>${lessonLinks}</nav>
     <article id="python-lesson" class="python-content"><div class="python-stage-intro"><span class="eyebrow">${esc(stage.title)}</span><p>${esc(stage.description)}${stage.id === 'data' ? ' Inspired by the data science foundations in <a href="https://shala2020.github.io/" target="_blank" rel="noopener noreferrer">Shala 2020 ↗</a>; this path teaches the prerequisites first.' : ''}</p>${setupHelp}</div><div class="python-lesson-head"><span class="eyebrow">Lesson ${lesson.id} of ${pythonLessons.length} · ${esc(lesson.topic)}</span><h2>${esc(lesson.title)}</h2><p>${esc(lesson.idea)}</p></div>
-      <section class="card python-card"><div class="python-card-head"><div><span class="eyebrow">${guided ? 'Guided project' : 'Runnable example'}</span><h3>Read it, then predict what appears.</h3></div>${pill(guided ? 'Run in your terminal' : 'Python 3', 'mint')}</div>${guided ? `<p class="python-setup">${esc(lesson.setup || 'Create a Python file and run it locally.')}</p><div class="python-command"><strong>File</strong><code>${esc(lesson.file || 'example.py')}</code>${lesson.command ? `<strong>Run</strong><code>${esc(lesson.command)}</code>` : ''}</div><div class="note-code-wrap"><pre class="note-code"><code>${esc(lesson.code)}</code></pre>${lesson.file === 'project walkthrough' ? '' : `<button type="button" class="note-copy" data-copy-text="${esc(lesson.code)}">Copy</button>`}</div><p class="small muted python-run-note">This example needs the indicated packages or web server. Follow the setup in your own terminal.</p>` : `<div class="editor-frame"><pre id="python-lines" class="editor-gutter" aria-hidden="true"></pre><textarea id="python-code" class="editor editor-with-gutter python-editor" spellcheck="false" aria-label="Python example code" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea></div><div id="python-editor-status" class="editor-status" aria-live="polite"></div><div class="field"><label for="python-input">Program input ${lesson.input ? '(sample included)' : '(optional)'}</label><textarea id="python-input" placeholder="Type the lines that input() should read, if any"></textarea></div><div class="editor-actions"><button type="button" id="python-run" class="btn dark">Run Python →</button><button type="button" id="python-reset" class="btn outline">Reset example</button></div><p class="small muted python-run-note">Running code uses the local Python 3 interpreter and requires a local account. ⌘/Ctrl + Enter also runs it.</p><div id="python-run-result" class="result-panel" role="status" aria-live="polite"><p>Predict the output first, then run the example.</p></div>`}<details class="python-reveal"><summary>Reveal the starter output and explanation</summary><pre>${esc(lesson.output)}</pre><p>${esc(lesson.why)}</p></details></section>
+      <section class="card python-card"><div class="python-card-head"><div><span class="eyebrow">${guided ? 'Guided project' : 'Runnable example'}</span><h3>Read it, then predict what appears.</h3></div>${pill(guided ? 'Run in your terminal' : 'Python 3', 'mint')}</div>${guided ? `<p class="python-setup">${esc(lesson.setup || 'Create a Python file and run it locally.')}</p><div class="python-command"><strong>File</strong><code>${esc(lesson.file || 'example.py')}</code>${lesson.command ? `<strong>Run</strong><code>${esc(lesson.command)}</code>` : ''}</div><div class="note-code-wrap"><pre class="note-code"><code>${esc(lesson.code)}</code></pre>${lesson.file === 'project walkthrough' ? '' : `<button type="button" class="note-copy" data-copy-text="${esc(lesson.code)}">Copy</button>`}</div><p class="small muted python-run-note">This example needs the indicated packages or web server. Follow the setup in your own terminal.</p>` : `<div class="editor-frame"><pre id="python-lines" class="editor-gutter" aria-hidden="true"></pre><textarea id="python-code" class="editor editor-with-gutter python-editor" spellcheck="false" aria-label="Python example code" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea></div><div id="python-editor-status" class="editor-status" aria-live="polite"></div><div class="field"><label for="python-input">Program input ${lesson.input ? '(sample included)' : '(optional)'}</label><textarea id="python-input" placeholder="Type the lines that input() should read, if any"></textarea></div><div class="editor-actions"><button type="button" id="python-run" class="btn dark">Run Python →</button><button type="button" id="python-reset" class="btn outline">Reset example</button></div><p class="small muted python-run-note">${state.capabilities.sandboxRunner ? 'Running code uses an isolated Python 3 sandbox and requires an account.' : 'Running code uses the local Python 3 interpreter and requires a local account.'} ⌘/Ctrl + Enter also runs it.</p><div id="python-run-result" class="result-panel" role="status" aria-live="polite"><p>Predict the output first, then run the example.</p></div>`}<details class="python-reveal"><summary>Reveal the starter output and explanation</summary><pre>${esc(lesson.output)}</pre><p>${esc(lesson.why)}</p></details></section>
       <details class="card python-card python-video"><summary><span>▶</span><strong>Watch a short explanation</strong><small>${esc(video.creator)}</small></summary><p>${esc(video.title)}. Pause at the example and try it yourself before continuing.</p><a class="btn outline small" href="${esc(video.url)}" target="_blank" rel="noopener noreferrer">Watch on YouTube ↗</a>${lesson.source ? `<a class="python-source" href="${esc(lesson.source)}" target="_blank" rel="noopener noreferrer">Read the source guide ↗</a>` : ''}</details>
       <section class="card python-card"><span class="eyebrow">Make it yours</span><h3>Change one thing.</h3><p>${esc(lesson.tryThis)}</p></section>
       <section class="card python-card"><span class="eyebrow">Quick check</span><h3>${esc(lesson.check)}</h3><div class="python-check-row"><input id="python-answer" aria-label="Your answer" autocomplete="off" placeholder="Type a short answer"><button type="button" id="python-check" class="btn outline">Check answer</button></div><p class="small muted">Hint: ${esc(lesson.hint)}</p><div id="python-check-result" role="status" aria-live="polite"></div><div class="python-finish"><button type="button" id="python-mark" class="btn dark" disabled>${isDone ? 'Completed ✓' : 'Mark lesson complete'}</button>${next ? `<a class="btn outline" href="/python.html?lesson=${next.id}">Next lesson →</a>` : `<a class="btn outline" href="/dsa.html">Explore DSA →</a>`}</div><p class="small muted">Check your answer to unlock completion. Sign in to save it to your account.</p></section>
@@ -330,6 +346,8 @@ function renderGradeCasesHtml(result, sourceLabel='') {
 
 function renderLesson() {
   if (activeStream) { activeStream.close(); activeStream = null; }
+  clearInterval(activeWatchTimer); activeWatchTimer = null;
+  clearInterval(activePushTimer); activePushTimer = null;
   clearInterval(traceTimer); traceTimer = null;
 
   const lesson=lessonById(params.get('id')||1);
@@ -377,14 +395,16 @@ function renderLesson() {
       </div>
       <div class="push-panel" id="panel-watch">
         <div class="watch-bar">
-          <div class="watch-status"><span class="live-dot" id="watch-dot"></span><span id="watch-status-text">Connecting to local file watcher…</span></div>
+          <div class="watch-status"><span class="live-dot" id="watch-dot"></span><span id="watch-status-text">${state.capabilities.localWorkspace ? 'Connecting to local file watcher…' : (supportsFolderWatch() ? 'Connect a local solutions folder to auto-verify on save' : 'Folder auto-watch requires Chrome/Edge — use Drop .cpp, CLI Push, or Inline Editor')}</span></div>
           <code class="path-chip" id="solution-path-chip">${esc(problem.fileName || '')}</code>
         </div>
-        <p class="small">Write and save your solution in VS Code or any local editor at <code id="solution-rel-path">solutions/${esc(problem.fileName || '')}</code>. Every time you hit Save (<code>Cmd+S</code>), DSA Lab compiles and verifies it right here automatically.</p>
+        <p class="small">${state.capabilities.localWorkspace ? `Write and save your solution in VS Code or any local editor at <code id="solution-rel-path">solutions/${esc(problem.fileName || '')}</code>. Every time you hit Save (<code>Cmd+S</code>), DSA Lab compiles and verifies it right here automatically.` : `Write and save your solution in VS Code or any local editor as <code>${esc(problem.fileName || '')}</code> inside your chosen solutions folder. Every time you hit Save (<code>Cmd+S</code>), DSA Lab compiles and verifies it automatically.`}</p>
         <div class="editor-actions">
-          <button type="button" class="btn dark small" id="init-local-file">Create starter file</button>
+          <button type="button" class="btn dark small" id="connect-watch-folder" hidden>Connect folder</button>
+          <button type="button" class="btn dark small" id="init-local-file">${state.capabilities.localWorkspace ? 'Create starter file' : 'Create starter file in folder'}</button>
           <button type="button" class="btn outline small" id="verify-local-now" hidden>Verify file now</button>
-          <button type="button" class="btn outline small" id="copy-local-path" data-copy-text="">Copy full path</button>
+          <button type="button" class="btn outline small" id="copy-local-path" data-copy-text="" ${state.capabilities.localWorkspace ? '' : 'hidden'}>Copy full path</button>
+          <button type="button" class="btn ghost small" id="change-watch-folder" hidden>Change folder</button>
           <button type="button" class="btn ghost small" id="reset-local-file" hidden>Reset starter file</button>
         </div>
       </div>
@@ -400,7 +420,7 @@ function renderLesson() {
         <div class="cli-token-box">
           <div>
             <strong>1. Connect your CLI once</strong>
-            <div class="cli-cmd-row"><code id="cli-auth-cmd">${getSavedPushToken() ? `npm run push -- --auth ${esc(getSavedPushToken())}` : 'Click "Generate token" to get your one-time setup command'}</code><button type="button" class="btn outline small" id="gen-push-token">${getSavedPushToken() ? 'Rotate token' : 'Generate token'}</button><button type="button" class="btn outline small" id="copy-auth-cmd" ${getSavedPushToken() ? '' : 'hidden'}>Copy</button></div>
+            <div class="cli-cmd-row"><code id="cli-auth-cmd">${getSavedPushToken() ? esc(cliAuthCommand(getSavedPushToken())) : 'Click "Generate token" to get your one-time setup command'}</code><button type="button" class="btn outline small" id="gen-push-token">${getSavedPushToken() ? 'Rotate token' : 'Generate token'}</button><button type="button" class="btn outline small" id="copy-auth-cmd" ${getSavedPushToken() ? '' : 'hidden'}>Copy</button></div>
           </div>
           <div>
             <strong>2. Push any C++ file to verify</strong>
@@ -552,15 +572,36 @@ function renderLesson() {
         if (sideBadge) sideBadge.textContent = solvedNow ? '✓' : '→';
       }
 
-      // SSE live workspace watch
+      // Workspace file watcher (local server SSE or browser File System Access API) + live push sync
       function updateWatchStatus(info) {
         const dot = $('#watch-dot');
         const txt = $('#watch-status-text');
+        const connectBtn = $('#connect-watch-folder');
         const initBtn = $('#init-local-file');
         const verifyBtn = $('#verify-local-now');
+        const changeBtn = $('#change-watch-folder');
         const resetBtn = $('#reset-local-file');
         const copyBtn = $('#copy-local-path');
         if (copyBtn && info.absolutePath) copyBtn.dataset.copyText = info.absolutePath;
+        if (connectBtn) connectBtn.hidden = !info.needsConnect;
+        if (changeBtn) changeBtn.hidden = !info.hasFolder;
+        if (info.unsupported) {
+          dot?.classList.remove('live');
+          if (txt) txt.textContent = 'Browser folder watching requires Chrome or Edge — use Drop .cpp, CLI Push, or Inline Editor.';
+          if (initBtn) initBtn.hidden = true;
+          if (verifyBtn) verifyBtn.hidden = true;
+          if (resetBtn) resetBtn.hidden = true;
+          return;
+        }
+        if (info.needsConnect) {
+          dot?.classList.remove('live');
+          if (txt) txt.textContent = info.reconnectLabel || `Select your local solutions folder to watch ${problem.fileName}`;
+          if (connectBtn) connectBtn.textContent = info.reconnectLabel ? 'Resume watching folder' : 'Connect solutions folder';
+          if (initBtn) initBtn.hidden = true;
+          if (verifyBtn) verifyBtn.hidden = true;
+          if (resetBtn) resetBtn.hidden = true;
+          return;
+        }
         if (info.exists) {
           dot?.classList.add('live');
           if (txt) txt.textContent = `Watching ${info.relativePath} — save in your editor to auto-verify`;
@@ -576,61 +617,217 @@ function renderLesson() {
         }
       }
 
-      const streamUrl = `/api/solutions/stream?problemId=${encodeURIComponent(problem.id)}`;
-      activeStream = new EventSource(streamUrl);
-      activeStream.addEventListener('status', e => {
-        try { updateWatchStatus(JSON.parse(e.data)); } catch {}
-      });
-      activeStream.addEventListener('verifying', e => {
-        try {
-          const d = JSON.parse(e.data);
-          $('#watch-status-text').textContent = `Compiling & verifying ${d.filename}…`;
-        } catch {}
-      });
-      activeStream.addEventListener('verified', e => {
-        try {
-          const data = JSON.parse(e.data);
-          const src = data.source === 'push' ? 'Pushed via CLI' : data.source === 'sync' ? 'Synced from local file' : 'Auto-verified on save';
-          const stamp = data.timestamp ? ` · ${new Date(data.timestamp).toLocaleTimeString()}` : '';
-          showVerificationResult(data, `${src} (${data.filename})${stamp}`, data.code);
+      function handleVerifiedPushPayload(data) {
+        const src = data.source === 'push' ? 'Pushed via CLI' : data.source === 'sync' ? 'Synced from local file' : 'Auto-verified on save';
+        const stamp = data.timestamp ? ` · ${new Date(data.timestamp).toLocaleTimeString()}` : '';
+        showVerificationResult(data, `${src} (${data.filename})${stamp}`, data.code);
+        if (state.capabilities.localWorkspace) {
           updateWatchStatus({ exists: true, relativePath: `solutions/${problem.fileName}` });
-          if (data.compiled && data.passed === data.total) toast(`✓ ${problem.title}: all ${data.total} tests passed!`);
-          else if (!data.compiled) toast('Compile error — check feedback below.');
-          else toast(`${data.passed}/${data.total} tests passed.`);
-        } catch {}
-      });
-      activeStream.onerror = () => {
-        const dot = $('#watch-dot');
-        const txt = $('#watch-status-text');
-        dot?.classList.remove('live');
-        if (txt && state.user) txt.textContent = 'Watcher reconnecting…';
-      };
+        }
+        if (data.compiled && data.passed === data.total) toast(`✓ ${problem.title}: all ${data.total} tests passed!`);
+        else if (!data.compiled) toast('Compile error — check feedback below.');
+        else toast(`${data.passed}/${data.total} tests passed.`);
+      }
 
-      $('#init-local-file').onclick = async () => {
-        try {
-          const info = await post('/api/solutions/init', { problemId: problem.id, overwrite: false });
-          updateWatchStatus(info);
-          if (info.text) { editor.value = info.text; localStorage.setItem(draftKey, info.text); }
-          toast(`Ready: ${info.relativePath}. Open it in your editor and save to verify!`);
-        } catch (err) { toast(err.message); }
-      };
-      $('#verify-local-now').onclick = async () => {
-        const btn = $('#verify-local-now');
-        btn.disabled = true; btn.textContent = 'Verifying…';
-        try {
-          const data = await post('/api/solutions/verify', { problemId: problem.id });
-          showVerificationResult(data, `Verified ${data.filename}`, data.code);
-        } catch (err) { toast(err.message); }
-        finally { btn.disabled = false; btn.textContent = 'Verify file now'; }
-      };
-      $('#reset-local-file').onclick = async () => {
-        if (!confirm(`Overwrite ${problem.fileName} with the starter template?`)) return;
-        try {
-          const info = await post('/api/solutions/init', { problemId: problem.id, overwrite: true });
-          if (info.text) { editor.value = info.text; localStorage.setItem(draftKey, info.text); }
-          toast('Local starter file restored.');
-        } catch (err) { toast(err.message); }
-      };
+      if (state.capabilities.localWorkspace) {
+        const streamUrl = `/api/solutions/stream?problemId=${encodeURIComponent(problem.id)}`;
+        activeStream = new EventSource(streamUrl);
+        activeStream.addEventListener('status', e => {
+          try { updateWatchStatus(JSON.parse(e.data)); } catch {}
+        });
+        activeStream.addEventListener('verifying', e => {
+          try {
+            const d = JSON.parse(e.data);
+            $('#watch-status-text').textContent = `Compiling & verifying ${d.filename}…`;
+          } catch {}
+        });
+        activeStream.addEventListener('verified', e => {
+          try { handleVerifiedPushPayload(JSON.parse(e.data)); } catch {}
+        });
+        activeStream.onerror = () => {
+          const dot = $('#watch-dot');
+          const txt = $('#watch-status-text');
+          dot?.classList.remove('live');
+          if (txt && state.user) txt.textContent = 'Watcher reconnecting…';
+        };
+
+        $('#init-local-file').onclick = async () => {
+          try {
+            const info = await post('/api/solutions/init', { problemId: problem.id, overwrite: false });
+            updateWatchStatus(info);
+            if (info.text) { editor.value = info.text; localStorage.setItem(draftKey, info.text); }
+            toast(`Ready: ${info.relativePath}. Open it in your editor and save to verify!`);
+          } catch (err) { toast(err.message); }
+        };
+        $('#verify-local-now').onclick = async () => {
+          const btn = $('#verify-local-now');
+          btn.disabled = true; btn.textContent = 'Verifying…';
+          try {
+            const data = await post('/api/solutions/verify', { problemId: problem.id });
+            showVerificationResult(data, `Verified ${data.filename}`, data.code);
+          } catch (err) { toast(err.message); }
+          finally { btn.disabled = false; btn.textContent = 'Verify file now'; }
+        };
+        $('#reset-local-file').onclick = async () => {
+          if (!confirm(`Overwrite ${problem.fileName} with the starter template?`)) return;
+          try {
+            const info = await post('/api/solutions/init', { problemId: problem.id, overwrite: true });
+            if (info.text) { editor.value = info.text; localStorage.setItem(draftKey, info.text); }
+            toast('Local starter file restored.');
+          } catch (err) { toast(err.message); }
+        };
+      } else {
+        // Remote/Vercel mode: poll for CLI push updates while the tab is open & visible
+        let lastPushSeenMs = Date.now();
+        let pushPolling = false;
+        activePushTimer = setInterval(async () => {
+          if (pushPolling || document.visibilityState !== 'visible' || !state.user) return;
+          pushPolling = true;
+          try {
+            const res = await request(`/api/push/latest?problemId=${encodeURIComponent(problem.id)}&since=${lastPushSeenMs}`);
+            if (res.event && res.event.updatedAtMs > lastPushSeenMs) {
+              lastPushSeenMs = res.event.updatedAtMs;
+              handleVerifiedPushPayload(res.event.payload);
+            }
+          } catch {}
+          finally { pushPolling = false; }
+        }, 2500);
+
+        if (!supportsFolderWatch()) {
+          updateWatchStatus({ unsupported: true });
+        } else {
+          let dirHandle = null;
+          let lastHash = null;
+          let lastModified = 0;
+          let lastExists = false;
+          let verifying = false;
+
+          const relPath = () => `${dirHandle?.name || 'solutions'}/${problem.fileName}`;
+
+          async function pollBrowserFolder() {
+            if (!dirHandle || verifying || document.visibilityState !== 'visible') return;
+            const perm = await checkDirPermission(dirHandle, false);
+            if (perm !== 'granted') {
+              clearInterval(activeWatchTimer); activeWatchTimer = null;
+              updateWatchStatus({ needsConnect: true, hasFolder: true, reconnectLabel: `Click "Resume watching folder" to watch ${relPath()}` });
+              return;
+            }
+            const snap = await readSolutionFile(dirHandle, problem.fileName);
+            if (snap.exists !== lastExists) {
+              lastExists = snap.exists;
+              updateWatchStatus({ exists: snap.exists, hasFolder: true, relativePath: relPath() });
+            }
+            if (!snap.exists || !snap.text.trim()) return;
+            if (snap.lastModified === lastModified) return;
+            lastModified = snap.lastModified;
+            const hash = await sha256Hex(snap.text);
+            if (hash === lastHash) return;
+            lastHash = hash;
+            verifying = true;
+            $('#watch-status-text').textContent = `Compiling & verifying ${problem.fileName}…`;
+            try {
+              const graded = await post('/api/grade', { problemId: problem.id, code: snap.text, autoSave: true });
+              handleVerifiedPushPayload({ ...graded, code: snap.text, filename: problem.fileName, source: 'watch', timestamp: new Date().toISOString() });
+              updateWatchStatus({ exists: true, hasFolder: true, relativePath: relPath() });
+            } catch (err) {
+              showVerificationResult({ compiled: false, error: err.message || 'Verification failed.' }, `Auto-verify (${problem.fileName})`, snap.text);
+              updateWatchStatus({ exists: true, hasFolder: true, relativePath: relPath() });
+            } finally {
+              verifying = false;
+            }
+          }
+
+          async function startFolderWatch(handle) {
+            dirHandle = handle;
+            clearInterval(activeWatchTimer);
+            const snap = await readSolutionFile(dirHandle, problem.fileName);
+            lastExists = snap.exists;
+            lastModified = snap.lastModified;
+            lastHash = snap.exists && snap.text.trim() ? await sha256Hex(snap.text) : null;
+            updateWatchStatus({ exists: snap.exists, hasFolder: true, relativePath: relPath() });
+            activeWatchTimer = setInterval(pollBrowserFolder, 800);
+          }
+
+          (async () => {
+            const saved = await loadSavedDirHandle();
+            if (saved) {
+              const perm = await checkDirPermission(saved, false);
+              if (perm === 'granted') {
+                await startFolderWatch(saved);
+              } else {
+                dirHandle = saved;
+                updateWatchStatus({ needsConnect: true, hasFolder: true, reconnectLabel: `Resume watching ${saved.name}/${problem.fileName}` });
+              }
+            } else {
+              updateWatchStatus({ needsConnect: true, hasFolder: false });
+            }
+          })().catch(() => updateWatchStatus({ needsConnect: true, hasFolder: false }));
+
+          $('#connect-watch-folder').onclick = async () => {
+            try {
+              if (dirHandle) {
+                const perm = await checkDirPermission(dirHandle, true);
+                if (perm === 'granted') { await startFolderWatch(dirHandle); return; }
+              }
+              const picked = await pickSolutionsDirectory();
+              await startFolderWatch(picked);
+            } catch (err) {
+              if (err?.name !== 'AbortError') toast(err.message || 'Could not open folder.');
+            }
+          };
+
+          $('#change-watch-folder').onclick = async () => {
+            try {
+              const picked = await pickSolutionsDirectory();
+              await startFolderWatch(picked);
+            } catch (err) {
+              if (err?.name !== 'AbortError') toast(err.message || 'Could not change folder.');
+            }
+          };
+
+          $('#init-local-file').onclick = async () => {
+            try {
+              if (!dirHandle) dirHandle = await pickSolutionsDirectory();
+              const perm = await checkDirPermission(dirHandle, true);
+              if (perm !== 'granted') return toast('Folder write permission is required.');
+              const existing = await readSolutionFile(dirHandle, problem.fileName);
+              const text = existing.exists ? existing.text : starterContentFor(problem);
+              if (!existing.exists) await writeSolutionFile(dirHandle, problem.fileName, text);
+              await startFolderWatch(dirHandle);
+              if (text) { editor.value = text; localStorage.setItem(draftKey, text); }
+              toast(`Ready: ${relPath()}. Open it in your editor and save to verify!`);
+            } catch (err) {
+              if (err?.name !== 'AbortError') toast(err.message || 'Could not create starter file.');
+            }
+          };
+
+          $('#verify-local-now').onclick = async () => {
+            if (!dirHandle) return;
+            const btn = $('#verify-local-now');
+            btn.disabled = true; btn.textContent = 'Verifying…';
+            try {
+              const snap = await readSolutionFile(dirHandle, problem.fileName);
+              if (!snap.exists) return toast(`File ${problem.fileName} not found in folder.`);
+              const data = await post('/api/grade', { problemId: problem.id, code: snap.text, autoSave: true });
+              lastModified = snap.lastModified;
+              lastHash = await sha256Hex(snap.text);
+              showVerificationResult(data, `Verified ${problem.fileName}`, snap.text);
+            } catch (err) { toast(err.message); }
+            finally { btn.disabled = false; btn.textContent = 'Verify file now'; }
+          };
+
+          $('#reset-local-file').onclick = async () => {
+            if (!dirHandle || !confirm(`Overwrite ${problem.fileName} with the starter template?`)) return;
+            try {
+              const text = starterContentFor(problem);
+              await writeSolutionFile(dirHandle, problem.fileName, text);
+              await startFolderWatch(dirHandle);
+              editor.value = text; localStorage.setItem(draftKey, text);
+              toast('Starter file restored.');
+            } catch (err) { toast(err.message); }
+          };
+        }
+      }
 
       // Drag & Drop / File Upload auto-verify
       async function verifyUploadedFile(file) {
@@ -660,7 +857,7 @@ function renderLesson() {
         try {
           const res = await post('/api/push-token', {});
           localStorage.setItem(pushTokenKey(), res.token);
-          const cmd = `npm run push -- --auth ${res.token}`;
+          const cmd = cliAuthCommand(res.token);
           $('#cli-auth-cmd').textContent = cmd;
           $('#gen-push-token').textContent = 'Rotate token';
           const copyAuthBtn = $('#copy-auth-cmd');
@@ -671,7 +868,7 @@ function renderLesson() {
         } catch (err) { toast(err.message); }
       };
       if (getSavedPushToken()) {
-        $('#copy-auth-cmd').dataset.copyText = `npm run push -- --auth ${getSavedPushToken()}`;
+        $('#copy-auth-cmd').dataset.copyText = cliAuthCommand(getSavedPushToken());
         copyButtonsInit($('#panel-cli'));
       }
 
@@ -833,7 +1030,7 @@ function renderMock(){if(params.has('exam'))return renderExam();let active=activ
   $('#finish-set').onclick=finish;tick();if(activeSet())timer=setInterval(tick,1000);
 }
 
-function renderProgress(){if(!state.user){$('#main').innerHTML=`<div class="page-head"><div><span class="eyebrow">Your progress</span><h1>See how far you have come.</h1><p>Create an account to save lessons, quizzes, coding tasks, and exam results on this computer.</p></div></div><div class="card progress-card"><h3>Start with lesson 1.</h3><p>Your path begins with one short C++ session.</p><a class="btn dark" style="margin-top:18px" href="${authLink()}">Create an account →</a></div>`;return;}
+function renderProgress(){if(!state.user){$('#main').innerHTML=`<div class="page-head"><div><span class="eyebrow">Your progress</span><h1>See how far you have come.</h1><p>Create an account to save lessons, quizzes, coding tasks, and exam results${state.capabilities.postgres ? '' : ' on this computer'}.</p></div></div><div class="card progress-card"><h3>Start with lesson 1.</h3><p>Your path begins with one short C++ session.</p><a class="btn dark" style="margin-top:18px" href="${authLink()}">Create an account →</a></div>`;return;}
   const p=state.progress,reviewProblems=(p.review||[]).map(id=>state.problems.find(problem=>problem.id===id)).filter(Boolean),cppDone=p.complete.filter(id=>id<=12).length,quizDone=countCppQuizzesPassed(),codeDone=cppProblems().filter(x=>p.solved.includes(x.id)).length,weak=Object.entries(p.quizMisses).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]);
   $('#main').innerHTML=`<div class="page-head"><div><span class="eyebrow">Your progress</span><h1>Keep the momentum.</h1><p>Beginner C++ is tracked separately, so you can see your first milestone clearly.</p></div></div><div class="card progress-card cpp-progress"><span class="eyebrow">First milestone</span><h2>${cppPercent()}% of C++ foundations complete</h2><p>${cppDone} of 12 lessons completed</p><div class="mini-bar"><span style="width:${cppPercent()}%"></span></div><a class="btn dark" href="${lessonUrl(firstNext().id)}">Continue: ${esc(firstNext().title)} →</a></div><div class="stat-row progress-stats"><div class="card stat-card"><div><strong>${quizDone}/12</strong><br><span>lesson quizzes passed</span></div></div><div class="card stat-card"><div><strong>${codeDone}/${cppProblems().length}</strong><br><span>C++ coding tasks verified</span></div></div><div class="card stat-card"><div><strong>${p.examMocks.length}</strong><br><span>exam mocks finished</span></div></div><div class="card stat-card"><div><strong>${Math.round(p.complete.filter(id=>id>12).length/24*100)}%</strong><br><span>later DSA path</span></div></div></div><div class="progress-layout"><div><section class="card progress-card"><h3>Your C++ weeks</h3>${weeks.slice(0,4).map((w,i)=>{const count=lessons.filter(x=>x.week===i+1&&p.complete.includes(x.id)).length;return `<div class="progress-week"><div class="week-foot"><span>Week ${i+1} · ${esc(w.title)}</span><span>${count}/3</span></div><div class="mini-bar"><span style="width:${count/3*100}%"></span></div></div>`;}).join('')}</section><section class="card progress-card"><h3>Exam practice</h3>${p.examMocks.length?p.examMocks.slice().reverse().slice(0,5).map(x=>`<div class="weak-row"><span>${new Date(x.date).toLocaleDateString()}</span><strong>${x.score}/${x.total}</strong></div>`).join(''):'<p>No exam mock yet. Try it after your first few C++ weeks.</p>'}<a class="btn outline small" style="margin-top:15px" href="/mock.html">Exam and timed sets →</a></section></div><aside><section class="card progress-card"><span class="eyebrow">Review queue</span><h3>Topics to revisit</h3>${weak.length?weak.slice(0,6).map(([topic,n])=>`<div class="weak-row"><span>${esc(topic)}</span><strong>${n} ${n===1?'miss':'misses'}</strong></div>`).join(''):'<p>Nothing here yet. Missed checks and failed tests will form a review queue.</p>'}</section><section class="card progress-card"><span class="eyebrow">Pattern review</span><h3>Problems to revisit</h3>${reviewProblems.length?reviewProblems.map(problem=>`<div class="review-problem"><a href="${problemUrl(problem.id)}"><strong>${esc(problem.title)}</strong><span>${esc(problem.topic)} →</span></a>${p.reflections?.[problem.id]?`<p>${esc(p.reflections[problem.id])}</p>`:''}</div>`).join(''):'<p>Mark a problem for later and save what you missed. It will appear here.</p>'}</section><section class="card progress-card"><h3>Later, when ready</h3><p>DSA patterns lead into easy LeetCode and NeetCode practice. Python is an optional next language after C++ foundations.</p><a class="btn outline small" style="margin-top:17px" href="/dsa.html">Explore DSA →</a></section></aside></div>`;
 }
@@ -867,10 +1064,11 @@ function renderPlayground(){
   $('#free-run').onclick=async()=>{if(!state.user)return location.assign(authLink());const button=$('#free-run');button.disabled=true;button.textContent='Running…';$('#free-output').innerHTML='<p>Compiling and running…</p>';try{const result=await post('/api/run',{code:code.value,input:input.value});$('#free-output').innerHTML=result.compiled?`<div class="feedback ${result.ok?'good':'bad'}">${result.ok?'Program finished':'Program stopped'}${result.timedOut?' · Time limit exceeded':''}${result.tooMuch?' · Output limit exceeded':''}</div><div class="test-case"><strong>Standard output</strong><pre>${esc(result.stdout||'(no output)')}</pre>${result.stderr?`<strong>Compiler/runtime messages</strong><pre>${esc(result.stderr)}</pre>`:''}</div>`:`<div class="feedback bad">Compiler feedback · read the first error first</div><div class="test-case bad"><pre>${esc(result.error)}</pre></div>`;}catch(error){$('#free-output').innerHTML=`<div class="feedback bad">${esc(error.message)}</div>`;}finally{button.disabled=false;button.textContent='Run code →';}};
 }
 
-function renderAccount(){if(state.user){$('#main').innerHTML=`<div class="page-head"><div><span class="eyebrow">Your account</span><h1>Welcome, ${esc(state.user.name)}.</h1><p>Your lessons, practice, and timed results are saved to this account in this local preview.</p></div></div><div class="card progress-card" style="max-width:660px"><h3>${esc(state.user.email)}</h3><p>${state.progress.complete.length} lessons complete · ${state.progress.solved.length} problems verified</p><div class="editor-actions"><a class="btn dark" href="/progress.html">View progress →</a><button class="btn outline" id="acct-gen-token">Generate CLI push token</button><button class="btn outline" id="logout">Sign out</button></div><div id="acct-token-box" style="margin-top:16px"></div></div>`;
+function renderAccount(){if(state.user){$('#main').innerHTML=`<div class="page-head"><div><span class="eyebrow">Your account</span><h1>Welcome, ${esc(state.user.name)}.</h1><p>${state.capabilities.postgres ? 'Your lessons, practice, and timed results are saved to your account.' : 'Your lessons, practice, and timed results are saved to this account in this local preview.'}</p></div></div><div class="card progress-card" style="max-width:660px"><h3>${esc(state.user.email)}</h3><p>${state.progress.complete.length} lessons complete · ${state.progress.solved.length} problems verified</p><div class="editor-actions"><a class="btn dark" href="/progress.html">View progress →</a><button class="btn outline" id="acct-gen-token">Generate CLI push token</button><button class="btn outline" id="logout">Sign out</button></div><div id="acct-token-box" style="margin-top:16px"></div></div>`;
   const showTok = tok => {
     if (!tok) return;
-    $('#acct-token-box').innerHTML = `<div class="cli-cmd-row"><code>npm run push -- --auth ${esc(tok)}</code><button type="button" class="btn outline small" data-copy-text="npm run push -- --auth ${esc(tok)}">Copy</button></div>`;
+    const cmd = cliAuthCommand(tok);
+    $('#acct-token-box').innerHTML = `<div class="cli-cmd-row"><code>${esc(cmd)}</code><button type="button" class="btn outline small" data-copy-text="${esc(cmd)}">Copy</button></div>`;
     copyButtonsInit($('#acct-token-box'));
   };
   if (getSavedPushToken()) showTok(getSavedPushToken());
@@ -883,11 +1081,11 @@ function renderAccount(){if(state.user){$('#main').innerHTML=`<div class="page-h
     } catch (err) { toast(err.message); }
   };
   $('#logout').onclick=async()=>{await post('/api/logout',{});location.assign('/index.html');};return;}
-  $('#main').innerHTML=`<div class="auth-wrap"><div class="auth-intro"><span class="eyebrow light">Your learning space</span><h1>Save the effort you put in.</h1><p>Keep your lessons, coding attempts, and timed practice together in one account.</p><div style="margin-top:55px;color:#bfe9d2;font-size:1.2rem">36 lessons<br>12 weeks<br>Your pace.</div></div><div class="card auth-card"><div class="auth-tabs"><button id="tab-login" class="active">Sign in</button><button id="tab-register">Create account</button></div><h2 id="auth-title">Welcome back.</h2><p id="auth-subtitle" style="margin-top:8px">Continue from the last lesson you tried.</p><form id="auth-form"><div class="field" id="name-field" hidden><label for="auth-name">Your name</label><input id="auth-name" autocomplete="name" minlength="2" maxlength="60"></div><div class="field"><label for="auth-email">Email</label><input id="auth-email" type="email" autocomplete="email" required></div><div class="field"><label for="auth-password">Password</label><input id="auth-password" type="password" autocomplete="current-password" required></div><button class="btn dark" id="auth-submit">Sign in</button><div id="auth-error" role="alert"></div></form><div class="account-notice">This local preview stores accounts on this computer. Public hosting will require an isolated code runner and production account setup.</div></div></div>`;
+  $('#main').innerHTML=`<div class="auth-wrap"><div class="auth-intro"><span class="eyebrow light">Your learning space</span><h1>Save the effort you put in.</h1><p>Keep your lessons, coding attempts, and timed practice together in one account.</p><div style="margin-top:55px;color:#bfe9d2;font-size:1.2rem">36 lessons<br>12 weeks<br>Your pace.</div></div><div class="card auth-card"><div class="auth-tabs"><button id="tab-login" class="active">Sign in</button><button id="tab-register">Create account</button></div><h2 id="auth-title">Welcome back.</h2><p id="auth-subtitle" style="margin-top:8px">Continue from the last lesson you tried.</p><form id="auth-form"><div class="field" id="name-field" hidden><label for="auth-name">Your name</label><input id="auth-name" autocomplete="name" minlength="2" maxlength="60"></div><div class="field"><label for="auth-email">Email</label><input id="auth-email" type="email" autocomplete="email" required></div><div class="field"><label for="auth-password">Password</label><input id="auth-password" type="password" autocomplete="current-password" required></div><button class="btn dark" id="auth-submit">Sign in</button><div id="auth-error" role="alert"></div></form><div class="account-notice">${state.capabilities.sandboxRunner ? 'Accounts and progress are saved in a managed database. Submitted C++ and Python code executes inside an isolated, network-disabled Vercel Sandbox; avoid putting sensitive secrets in submissions.' : 'This local preview stores accounts on this computer. Public hosting will require an isolated code runner and production account setup.'}</div></div></div>`;
   let mode='login';function setMode(next){mode=next;$('#tab-login').classList.toggle('active',mode==='login');$('#tab-register').classList.toggle('active',mode==='register');$('#name-field').hidden=mode!=='register';$('#auth-name').required=mode==='register';$('#auth-password').autocomplete=mode==='register'?'new-password':'current-password';$('#auth-password').minLength=mode==='register'?10:1;$('#auth-title').textContent=mode==='register'?'Start learning today.':'Welcome back.';$('#auth-subtitle').textContent=mode==='register'?'A place for every lesson, attempt, and small win.':'Continue from the last lesson you tried.';$('#auth-submit').textContent=mode==='register'?'Create account':'Sign in';$('#auth-error').innerHTML='';}
   $('#tab-login').onclick=()=>setMode('login');$('#tab-register').onclick=()=>setMode('register');
   $('#auth-form').onsubmit=async e=>{e.preventDefault();const button=$('#auth-submit');button.disabled=true;try{await post(mode==='login'?'/api/login':'/api/register',{name:$('#auth-name').value,email:$('#auth-email').value,password:$('#auth-password').value});const redirect=params.get('redirect');location.assign(redirect?.startsWith('/')&&!redirect.startsWith('//')?redirect:'/index.html');}catch(error){$('#auth-error').innerHTML=`<div class="feedback bad">${esc(error.message)}</div>`;}finally{button.disabled=false;}};
 }
 
-async function init(){try{const [me,problemData]=await Promise.all([request('/api/me'),request('/api/problems')]);state.user=me.user;state.problems=problemData.problems;if(state.user){const p=await request('/api/progress');state.progress={...defaultProgress(),...p.progress};}}catch(error){console.error(error);$('#main').innerHTML=`<div class="feedback bad">The local server is unavailable. Reload the page after starting it.</div>`;return;}shell();const renderers={home:renderHome,course:renderCourse,dsa:renderDSA,python:renderPython,lesson:renderLesson,practice:renderPractice,mock:renderMock,progress:renderProgress,resources:renderResources,account:renderAccount,playground:renderPlayground};(renderers[page]||renderHome)();}
+async function init(){try{const [me,problemData]=await Promise.all([request('/api/me'),request('/api/problems')]);state.user=me.user;if(me.capabilities)state.capabilities={...state.capabilities,...me.capabilities};state.problems=problemData.problems;if(state.user){const p=await request('/api/progress');state.progress={...defaultProgress(),...p.progress};}}catch(error){console.error(error);$('#main').innerHTML=`<div class="feedback bad">The server is unavailable. Reload the page in a moment.</div>`;return;}shell();const renderers={home:renderHome,course:renderCourse,dsa:renderDSA,python:renderPython,lesson:renderLesson,practice:renderPractice,mock:renderMock,progress:renderProgress,resources:renderResources,account:renderAccount,playground:renderPlayground};(renderers[page]||renderHome)();}
 init();

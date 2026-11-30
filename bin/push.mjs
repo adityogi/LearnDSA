@@ -50,7 +50,7 @@ if (flags.auth) {
   const prev = await loadConfig();
   const next = { token: flags.auth.trim(), url: (flags.url || prev.url || 'http://127.0.0.1:8766').replace(/\/$/, '') };
   await writeFile(configPath, JSON.stringify(next, null, 2), { mode: 0o600 });
-  console.log(`Saved DSA Lab push config to ${configPath}`);
+  console.log(`Saved DSA Lab push config to ${configPath} (target: ${next.url})`);
   process.exit(0);
 }
 
