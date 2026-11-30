@@ -7,7 +7,8 @@ import { cppQuizzes, dsaQuizzes, lessonQuizzes, cppExamQuestions, gradeQuiz } fr
 import { lessons, traces } from '../public/content.js';
 import { cppExamples, dsaGuides } from '../public/guides.js';
 import { playgroundTemplates } from '../public/editor.js';
-import { firstEasyProblems, leetCodeReadyAfter, dsaReadyAfter } from '../public/dsa-path.js';
+import { externalProblemPath, externalProblemById, externalStages, externalReviewDays, setExternalStatus, advanceExternalReview, leetCodeReadyAfter, dsaReadyAfter } from '../public/dsa-path.js';
+import { problemById } from '../server/problems.mjs';
 import { pythonLessons, pythonLessonById, pythonStages } from '../public/python-course.js';
 import { cppVideos, pythonVideos } from '../public/videos.js';
 
@@ -23,10 +24,23 @@ assert.equal(Object.keys(dsaGuides).length, 24);
 assert.equal(Object.keys(playgroundTemplates).length, 4);
 assert.equal(leetCodeReadyAfter, 10);
 assert.equal(dsaReadyAfter, 12);
-assert.equal(firstEasyProblems.length, 6);
-assert.deepEqual(firstEasyProblems.map(x => x.number), [2235, 1480, 412, 704, 217, 344]);
-assert.ok(firstEasyProblems.every(x => x.leetcode.startsWith('https://leetcode.com/problems/')));
-assert.ok(firstEasyProblems.every(x => x.after >= leetCodeReadyAfter));
+assert.equal(externalProblemPath.length, 30);
+assert.equal(externalProblemById.size, externalProblemPath.length);
+assert.deepEqual(externalStages.map(x => x.id), ['first', 'linear', 'structures', 'graphs-dp']);
+assert.deepEqual(externalReviewDays, [2, 7, 21, 60]);
+assert.ok(externalProblemPath.every(x => x.id && x.title && x.pattern && x.why && x.prompt && Number.isInteger(x.after) && x.after >= 1 && x.after <= 36 && externalStages.some(s => s.id === x.stage)));
+assert.ok(externalProblemPath.every(x => x.url.startsWith('https://leetcode.com/problems/') || x.url.startsWith('https://cses.fi/problemset/task/') || x.url.startsWith('https://codeforces.com/problemset/problem/')));
+assert.ok(externalProblemPath.every(x => !x.local || problemById.has(x.local)));
+assert.deepEqual(['lc-2235','lc-1480','lc-412','lc-704','lc-217','lc-344'].filter(id => externalProblemById.has(id)).length, 6);
+assert.equal(externalProblemById.get('lc-2235').after, leetCodeReadyAfter);
+const firstReview = setExternalStatus({}, 'solved-with-help', new Date('2026-12-01T00:00:00.000Z'));
+assert.equal(firstReview.nextReviewAt, '2026-12-03T00:00:00.000Z');
+assert.equal(advanceExternalReview(firstReview, new Date('2026-12-03T00:00:00.000Z')).nextReviewAt, '2026-12-10T00:00:00.000Z');
+assert.equal(setExternalStatus({}, 'attempted').nextReviewAt, null);
+let finishedReview = firstReview;
+for (let i = 0; i < externalReviewDays.length; i++) finishedReview = advanceExternalReview(finishedReview, new Date(finishedReview.nextReviewAt));
+assert.equal(finishedReview.reviewStep, 4);
+assert.equal(finishedReview.nextReviewAt, null);
 assert.equal(pythonLessons.length, 32);
 assert.deepEqual(pythonLessons.map(x => x.id), Array.from({length:32}, (_, i) => i + 1));
 assert.equal(pythonLessonById(10).topic, 'Classes and OOP');
@@ -112,6 +126,13 @@ try {
       attempts: {},
       review: ['bank-account', 'invalid'],
       reflections: { 'bank-account': 'Check withdrawal boundaries.', invalid: 'Ignored' },
+      externalPractice: {
+        'lc-704': {status:'solved-with-help',note:'Recheck the half-open boundary.',reviewStep:0,nextReviewAt:'2026-12-03T00:00:00.000Z'},
+        'lc-242': {status:'attempted',note:'a'.repeat(610),reviewStep:0,nextReviewAt:null},
+        'lc-999999': {status:'solved-independently',note:'Ignored',reviewStep:0,nextReviewAt:'2026-12-03T00:00:00.000Z'},
+        'lc-217': {status:'unverified',note:'Ignored',reviewStep:0,nextReviewAt:'2026-12-03T00:00:00.000Z'},
+        'lc-1': {status:'solved-independently',note:'Ignored',reviewStep:0,nextReviewAt:'not-a-date'}
+      },
       timedSets: []
     }
   });
@@ -121,8 +142,12 @@ try {
   assert.equal(saved.data.progress.examMocks[0].score, 9);
   assert.deepEqual(saved.data.progress.review, ['bank-account']);
   assert.deepEqual(saved.data.progress.reflections, { 'bank-account': 'Check withdrawal boundaries.' });
+  assert.deepEqual(Object.keys(saved.data.progress.externalPractice), ['lc-704', 'lc-242']);
+  assert.equal(saved.data.progress.externalPractice['lc-704'].status, 'solved-with-help');
+  assert.equal(saved.data.progress.externalPractice['lc-242'].note.length, 600);
   assert.deepEqual((await api('/api/progress', null, 'GET')).data.progress.complete, [1]);
   assert.deepEqual((await api('/api/progress', null, 'GET')).data.progress.pythonComplete, [1, 32]);
+  assert.equal((await api('/api/progress', null, 'GET')).data.progress.externalPractice['lc-704'].reviewStep, 0);
 
   const firstCookie = cookie;
   assert.equal((await api('/api/register', { name: 'Other Learner', email: 'other@example.invalid', password: 'another-long-password' })).status, 201);

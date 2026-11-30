@@ -23,7 +23,7 @@ The local server binds to `127.0.0.1`. Without cloud environment variables, acco
 
 - `/index.html` — learner dashboard
 - `/course.html` — 12 C++ foundation lessons, topic-matched YouTube explanations, and a clear first LeetCode milestone after lesson 10
-- `/dsa.html` — DSA from zero, a gentle LeetCode Easy path, NeetCode introduction, and all 24 DSA lessons
+- `/dsa.html` — DSA from zero, a 30-problem linked practice ladder across Codeforces, CSES, and LeetCode, NeetCode introduction, and all 24 DSA lessons
 - `/python.html` — optional 32-lesson Python path in four stages: basics, deeper OOP, data science for ML, and beginner web frameworks; with videos, checks, and saved progress
 - `/lesson.html?id=1` — lesson, trace, task, and explained MCQ check
 - `/practice.html` — 12 graded C++ problems with progressive hints
@@ -43,6 +43,6 @@ The optional Python page uses original beginner examples and points to the [offi
 
 ## Practice method
 
-Each DSA lesson now explains the clue, a simple method, the invariant or recurrence that improves it, complexity, and edge cases. Practice pages ask for a small hand-trace and a brute-force idea before coding. Save a reflection and mark a problem for your account's revisit queue. The C++ track includes runnable examples for every foundation lesson, a four-example OOP deep dive, and additional OOP tasks. The playground provides templates, line numbers, indentation keys, local draft saving, file open/download, and a keyboard run shortcut.
+Each DSA lesson explains the clue, a simple method, the invariant or recurrence that improves it, complexity, and edge cases. Practice pages ask for a hand-trace and a brute-force idea before coding. The linked ladder recommends outside problems after their prerequisite lesson; learners can record an attempt or a self-reported solve, add a reflection, and revisit solved problems after 2, 7, 21, and 60 days. Outside submissions are never shown as locally verified tasks. The C++ track includes runnable examples for every foundation lesson, a four-example OOP deep dive, and additional OOP tasks. The playground provides templates, line numbers, indentation keys, local draft saving, file open/download, and a keyboard run shortcut.
 
 Local reference files such as course PDFs and the Coding Club checkout are kept in this workspace. The Git repository includes the website and its runnable source examples; the local-only reference archive is excluded.

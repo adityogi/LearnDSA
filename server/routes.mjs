@@ -5,6 +5,7 @@ import { randomBytes, scryptSync, createHash, timingSafeEqual } from 'node:crypt
 import { fileURLToPath } from 'node:url';
 import { metric } from '@vercel/functions';
 import { problems, problemById, publicProblem, solutionFileName } from './problems.mjs';
+import { externalProblemById, externalStatuses, externalReviewDays } from '../public/dsa-path.js';
 import { libraryCatalog, libraryFile } from './library.mjs';
 import {
   isUsingPostgres,
@@ -118,11 +119,11 @@ function passwordMatches(password, saved) {
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
-async function readJsonBody(c) {
+async function readJsonBody(c, maxLength = 40000) {
   const declared = Number(c.req.header('content-length') || 0);
-  if (declared > 40000) throw new Error('Request is too large.');
+  if (declared > maxLength) throw new Error('Request is too large.');
   const raw = await c.req.text();
-  if (raw.length > 40000) throw new Error('Request is too large.');
+  if (raw.length > maxLength) throw new Error('Request is too large.');
   try {
     return JSON.parse(raw || '{}');
   } catch {
@@ -132,6 +133,22 @@ async function readJsonBody(c) {
 
 function normalizeOutput(value) {
   return value.replace(/\r/g, '').trimEnd();
+}
+
+function sanitizeExternalPractice(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  return Object.fromEntries(Object.entries(value).filter(([id, entry]) => {
+    if (!externalProblemById.has(id) || !entry || typeof entry !== 'object' || Array.isArray(entry)) return false;
+    if (!externalStatuses.includes(entry.status) || !Number.isInteger(entry.reviewStep) || entry.reviewStep < 0 || entry.reviewStep > externalReviewDays.length) return false;
+    if (entry.status === 'attempted') return entry.reviewStep === 0;
+    if (entry.reviewStep === externalReviewDays.length) return entry.nextReviewAt == null;
+    return typeof entry.nextReviewAt === 'string' && !Number.isNaN(Date.parse(entry.nextReviewAt)) && new Date(entry.nextReviewAt).toISOString() === entry.nextReviewAt;
+  }).slice(0, externalProblemById.size).map(([id, entry]) => [id, {
+    status: entry.status,
+    note: typeof entry.note === 'string' ? entry.note.slice(0, 600) : '',
+    reviewStep: entry.reviewStep,
+    nextReviewAt: entry.status === 'attempted' || entry.reviewStep === externalReviewDays.length ? null : entry.nextReviewAt
+  }]));
 }
 
 function sanitizeProgress(p) {
@@ -150,6 +167,7 @@ function sanitizeProgress(p) {
     attempts: Object.fromEntries(Object.entries(p.attempts || {}).filter(([k, v]) => problemById.has(k) && Number.isInteger(v) && v >= 0 && v < 1000)),
     review: Array.isArray(p.review) ? [...new Set(p.review.filter(id => problemById.has(id)))].slice(0, problems.length) : [],
     reflections: Object.fromEntries(Object.entries(p.reflections || {}).filter(([id, note]) => problemById.has(id) && typeof note === 'string').slice(0, problems.length).map(([id, note]) => [id, note.slice(0, 600)])),
+    externalPractice: sanitizeExternalPractice(p.externalPractice),
     timedSets: Array.isArray(p.timedSets) ? p.timedSets.slice(-30).filter(x => x && typeof x === 'object' && Number.isFinite(x.score) && Number.isFinite(x.duration)) : []
   };
 }
@@ -159,7 +177,7 @@ async function loadUserProgress(userId) {
   const parsed = JSON.parse(raw || '{}');
   return sanitizeProgress(parsed) || {
     complete: [], pythonComplete: [], solved: [], quizMisses: {}, quizScores: {},
-    examMocks: [], attempts: {}, review: [], reflections: {}, timedSets: []
+    examMocks: [], attempts: {}, review: [], reflections: {}, externalPractice: {}, timedSets: []
   };
 }
 
@@ -591,9 +609,9 @@ export function registerRoutes(app) {
   app.post('/api/progress', async c => {
     const u = await userFor(c);
     if (!u) return c.json({ error: 'Sign in to continue.' }, 401);
-    const data = await readJsonBody(c);
+    const data = await readJsonBody(c, 70000);
     const p = data.progress;
-    if (!p || typeof p !== 'object' || Array.isArray(p) || JSON.stringify(p).length > 32000) {
+    if (!p || typeof p !== 'object' || Array.isArray(p) || JSON.stringify(p).length > 65000) {
       return c.json({ error: 'Invalid progress data.' }, 400);
     }
     const clean = sanitizeProgress(p);
